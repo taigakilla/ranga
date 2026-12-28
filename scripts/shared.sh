@@ -32,6 +32,7 @@ setup_paths() {
 
     _subs_cache="${_build_dir}/subs.tar.gz"
     _namesubs_cache="${_build_dir}/namesubs.tar"
+    _pgo_profile="chrome/build/pgo_profiles/helium.profdata"
 
     mkdir -p "${_dl_cache}"
 }
@@ -86,8 +87,11 @@ apply_domsub() {
 }
 
 helium_substitution() {
-    python3 "$_main_repo/utils/name_substitution.py" --sub \
-        -t "$_src_dir" --backup-path "$_namesubs_cache"
+    if [ ! -f "${_src_dir}/.namesub.stamp" ]; then
+        python3 "$_main_repo/utils/name_substitution.py" --sub \
+            -t "$_src_dir" --backup-path "$_namesubs_cache"
+        touch "${_src_dir}/.namesub.stamp"
+    fi
 }
 
 helium_apply_translations() {
@@ -95,10 +99,13 @@ helium_apply_translations() {
 }
 
 helium_version() {
-    python3 "$_main_repo/utils/helium_version.py" \
-        --tree "$_main_repo" \
-        --platform-tree "$_root_dir" \
-        --chromium-tree "$_src_dir"
+    if [ ! -f "${_src_dir}/.version.stamp" ]; then
+        python3 "$_main_repo/utils/helium_version.py" \
+            --tree "$_main_repo" \
+            --platform-tree "$_root_dir" \
+            --chromium-tree "$_src_dir"
+        touch "${_src_dir}/.version.stamp"
+    fi
 }
 
 helium_resources() {
@@ -115,15 +122,35 @@ ranga_branding() {
         "$_src_dir/chrome/browser/ranga/ranga_version.h"
 }
 
+fetch_pgo_profile() {
+    local with_pgo="${1:-false}"
+    local arch="$_build_arch"
+
+    rm -f "${_src_dir}/${_pgo_profile}"
+    if [ "$with_pgo" != true ]; then
+        return 0
+    fi
+
+    if [ "$arch" = x64 ]; then
+        arch=x86_64
+    fi
+
+    python3 "${_main_repo}/utils/pgo_profile.py" \
+        --id "linux-${arch}" -o "${_src_dir}/${_pgo_profile}"
+}
+
 write_gn_args() {
     mkdir -p "${_out_dir}"
 
     cat "${_main_repo}/flags.gn" "${_root_dir}/flags.linux.gn" | tee "${_out_dir}/args.gn"
     echo "target_cpu = \"$_build_arch\"" | tee -a "${_out_dir}/args.gn"
-    echo "v8_target_cpu = \"$_build_arch\"" | tee -a "${_out_dir}/args.gn"
 
-    if [ "$_has_pgo" = true ]; then
-        echo "chrome_pgo_phase = 2" | tee -a "${_out_dir}/args.gn"
+    if [ -n "${HELIUM_PGO_INSTRUMENT:-}" ]; then
+        tee -a "${_out_dir}/args.gn" < "${_main_repo}/devutils/pgo/instrument.gn"
+    elif [ -f "${_src_dir}/${_pgo_profile}" ]; then
+        echo "pgo_data_path = \"//${_pgo_profile}\"" | tee -a "${_out_dir}/args.gn"
+    elif [ "$_has_pgo" != true ]; then
+        echo "chrome_pgo_phase = 0" | tee -a "${_out_dir}/args.gn"
     fi
 
     if [ -n "${SISO_REAPI_ADDRESS:-}" ]; then
@@ -141,7 +168,6 @@ configure_remoteexec() {
     fi
 
     export SISO_REAPI_INSTANCE="${SISO_REAPI_INSTANCE:-main}"
-    export RBE_service_no_security=true
 
     python3 "${_src_dir}/build/config/siso/configure_siso.py" \
         --reapi_address="${SISO_REAPI_ADDRESS}" \
