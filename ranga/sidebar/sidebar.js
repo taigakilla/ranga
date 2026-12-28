@@ -44,7 +44,7 @@ let windowId;
 let settings = loadSettings();
 let spaces = initialState();
 let bookmarkTitles = new Map();
-let themeCss = "";
+let themeCss = themeStyle.textContent;
 let activeUrl = "";
 let activeTabId = null;
 let menuSpaceId = null;
@@ -125,6 +125,7 @@ function syncSpaces() {
     container: currentSession(),
     tabs: Object.entries(spaces.tabSpace).map(([id, space]) => ({ tabId: Number(id), space })),
     spaces: spaces.spaces.filter((s) => s.session).map((s) => ({ container: s.session, name: s.name })),
+    defaultName: spaces.spaces.find((s) => !s.session)?.name ?? "",
   }).catch(() => {});
 }
 
@@ -141,7 +142,7 @@ async function intoSession(tabId, spaceId) {
   if (!containers.available || incognito) return tabId;
   const session = sessionOfSpace(spaces, spaceId);
   await containers.load();
-  if (containers.sessionOfTab(tabId) === session) return tabId;
+  if (containers.sessionOfTab(tabId) === session || containers.isTemporary(tabId)) return tabId;
   const tab = await chrome.tabs.get(tabId).catch(() => null);
   const url = tab?.url || tab?.pendingUrl || "";
   if (!tab || !(/^https?:/.test(url) || url === NEW_TAB)) return tabId;
@@ -524,7 +525,7 @@ async function paint() {
   pins.render(here, active?.id);
   if (incognito) document.getElementById("groups").hidden = true;
   else groups.render(here, active?.id);
-  tabList.render(items.filter((i) => !i.pinned));
+  tabList.render(items.filter((i) => !i.pinned).map((i) => ({ ...i, temporary: containers.isTemporary(i.id) })));
   activeUrl = active?.url || active?.pendingUrl || "";
   activeTabId = active?.id ?? null;
   showAddress();
@@ -712,6 +713,12 @@ async function newTabInGroup(groupId) {
   if (rangaPrivate) call("executeCommand", windowId, "openLocation").catch(() => {});
 }
 
+async function newTemporaryTab() {
+  if (!containers.available || incognito) return;
+  await containers.open({ temporary: true, active: true });
+  if (rangaPrivate) call("executeCommand", windowId, "openLocation").catch(() => {});
+}
+
 async function newTabInSpace(spaceId) {
   const from = spaces.spaces.findIndex((s) => s.id === activeSpace(spaces, windowId).id);
   const to = spaces.spaces.findIndex((s) => s.id === spaceId);
@@ -732,9 +739,10 @@ chrome.tabs.onRemoved.addListener((tabId) => { if (groupTab?.id === tabId) group
 document.getElementById("new-tab").oncontextmenu = (e) => {
   e.preventDefault();
   const others = spaces.spaces.filter((s) => s.id !== activeSpace(spaces, windowId).id);
-  if (!others.length || incognito) return;
+  if (incognito || !containers.available) return;
   showMenu([
-    { heading: "Nova aba no espaço" },
+    { icon: "hourglass", label: "Nova aba temporária", action: newTemporaryTab },
+    ...(others.length ? ["divider", { heading: "Nova aba no espaço" }] : []),
     ...others.map((space) => ({ icon: space.icon, label: space.name, action: () => newTabInSpace(space.id) })),
   ], e.clientX, e.clientY);
 };
@@ -834,6 +842,7 @@ for (const item of menu.querySelectorAll("[data-action]")) {
     else if (action === "ranga-install-pwa") installApp();
     else if (action === "ranga-new-window") chrome.windows.create({});
     else if (action === "ranga-new-incognito") chrome.windows.create({ incognito: true });
+    else if (action === "ranga-new-temporary") newTemporaryTab();
     else if (action === "ranga-profiles") call("executeCommand", windowId, "profiles").catch(() => {});
     else chrome.tabs.create({ url: action, windowId });
   };
@@ -889,6 +898,11 @@ chrome.tabs.onCreated.addListener(async (tab) => {
     await containers.load();
     const session = containers.sessionOfTab(tab.id);
     const current = activeSpace(spaces, windowId);
+    if (containers.isTemporary(tab.id)) {
+      await moveTabToSpace(tab.id, current.id);
+      render();
+      return;
+    }
     const owner = (current.session ?? "") === session ? current.id : spaces.spaces.find((s) => (s.session ?? "") === session)?.id;
     const space = owner && (session || /^https?:/.test(tab.url || tab.pendingUrl || "")) ? owner : current.id;
     await moveTabToSpace(space === owner ? tab.id : await intoSession(tab.id, space), space);
@@ -1105,6 +1119,7 @@ const currentWindow = await chrome.windows.getCurrent();
 windowId = currentWindow.id;
 incognito = currentWindow.incognito;
 document.body.classList.toggle("incognito", incognito);
+menu.querySelector('[data-action="ranga-new-temporary"]').hidden = incognito || !containers.available;
 settings = loadSettings((await chrome.storage.local.get("settings")).settings);
 const stored = await chrome.storage.local.get(["spaces", "spaceSnapshot"]);
 if (stored.spaces?.spaces?.length) spaces = withSessions({ ...initialState(), ...stored.spaces, tabSpace: stored.spaces.tabSpace ?? {}, tabTitle: stored.spaces.tabTitle ?? {} });

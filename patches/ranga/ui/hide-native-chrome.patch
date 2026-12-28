@@ -1,6 +1,6 @@
 --- a/chrome/browser/ui/views/frame/browser_view.cc
 +++ b/chrome/browser/ui/views/frame/browser_view.cc
-@@ -1481,6 +1481,16 @@
+@@ -1500,6 +1500,16 @@
    return exclusive_access_context_.get();
  }
  
@@ -17,7 +17,7 @@
  bool BrowserView::GetTabStripVisible() const {
    if (!ShouldDrawTabStrip()) {
      return false;
-@@ -1550,6 +1560,9 @@
+@@ -1569,6 +1579,9 @@
  }
  
  bool BrowserView::ShouldDrawTabStrip() const {
@@ -27,7 +27,7 @@
    // Return false if this window does not normally display a tabstrip or if the
    // tabstrip is currently hidden, e.g. because we're in fullscreen.
    if (!WindowFeatureController::From(browser_)->SupportsWindowFeature(
-@@ -3734,6 +3747,9 @@
+@@ -3334,6 +3347,9 @@
  }
  
  bool BrowserView::IsToolbarVisible() const {

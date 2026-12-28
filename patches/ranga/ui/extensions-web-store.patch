@@ -16,9 +16,9 @@ Página de extensões: volta o link "Descubra mais extensões e temas na Chrome 
 +  </span>
 +  <cr-ripple></cr-ripple>
 +</div>
- <!--_html_template_end_-->`;
-   // clang-format on
- }
+ <div class="separator" ?hidden="${!this.showDeveloperPromo_()}"></div>
+ ${this.showDeveloperPromo_() ? html`
+   <div class="cr-nav-menu-item">
 --- a/chrome/browser/resources/extensions/sidebar.ts
 +++ b/chrome/browser/resources/extensions/sidebar.ts
 @@ -23,6 +23,7 @@

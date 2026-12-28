@@ -3,7 +3,7 @@ em vez do atalho copiar/inspecionar do Helium.
 
 --- a/chrome/browser/ui/views/frame/browser_view.cc
 +++ b/chrome/browser/ui/views/frame/browser_view.cc
-@@ -178,6 +178,8 @@
+@@ -181,6 +181,8 @@
  #include "chrome/browser/ui/views/frame/main_background_region_view.h"
  #include "chrome/browser/ui/views/frame/multi_contents_view.h"
  #include "chrome/browser/ui/views/frame/ranga_spotlight_view.h"
@@ -12,7 +12,7 @@ em vez do atalho copiar/inspecionar do Helium.
  #include "chrome/browser/ui/views/frame/multi_contents_view_delegate.h"
  #include "chrome/browser/ui/views/frame/multi_contents_view_drop_target_controller.h"
  #include "chrome/browser/ui/views/frame/safe_invoke/safe_invoke.h"
-@@ -1512,6 +1514,17 @@
+@@ -1531,6 +1533,17 @@
    spotlight->Show(new_tab, browser_view->GetLocalBounds());
  }
  
@@ -24,22 +24,22 @@ em vez do atalho copiar/inspecionar do Helium.
 +          "hncljkmljckjojdjincglklbdihcaeko",
 +          std::make_unique<extensions::Event>(
 +              extensions::events::COMMANDS_ON_COMMAND, "commands.onCommand",
-+              std::move(args)));
++              base::MakeRefCounted<extensions::EventArgs>(std::move(args))));
 +}
 +
  }  // namespace
  
  bool BrowserView::GetTabStripVisible() const {
-@@ -6056,6 +6069,12 @@
-       (command_id == IDC_NEW_TAB || command_id == IDC_FOCUS_LOCATION ||
-        command_id == IDC_FOCUS_SEARCH)) {
+@@ -5721,6 +5734,12 @@
      ShowRangaSpotlight(this, command_id == IDC_NEW_TAB);
-+    return true;
-+  }
+     return true;
+   }
 +  if (RangaHidesNativeChrome(browser_) &&
 +      (command_id == IDC_COPY_OR_INSPECT_SHORTCUT ||
 +       command_id == IDC_DEV_TOOLS_INSPECT)) {
 +    DispatchRangaCommand(this, "copy-url");
-     return true;
-   }
++    return true;
++  }
  
+   if (command_id == IDC_CLEAR_BROWSING_DATA) {
+     views::ElementTrackerViews::GetInstance()->NotifyCustomEvent(

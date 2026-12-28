@@ -124,5 +124,15 @@ class CheckPatches(unittest.TestCase):
         self.assertEqual(calls, ["a/b.cc", "gone.cc"])
 
 
+    def test_helium_owned_files_come_from_its_tree(self):
+        with tempfile.TemporaryDirectory() as tree:
+            os.makedirs(os.path.join(tree, "brave"))
+            with open(os.path.join(tree, "brave", "menu.cc"), "w") as f:
+                f.write("do helium\n")
+            read = check_patches.helium_owned(tree, lambda path: f"do chromium: {path}")
+            self.assertEqual(read("brave/menu.cc"), "do helium\n")
+            self.assertEqual(read("chrome/a.cc"), "do chromium: chrome/a.cc")
+
+
 if __name__ == "__main__":
     unittest.main()

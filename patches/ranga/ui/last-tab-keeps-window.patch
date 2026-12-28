@@ -2,7 +2,7 @@ Ctrl+W na última aba de uma janela normal abre uma nova aba no lugar dela, em v
 
 --- a/chrome/browser/ui/browser_commands.cc
 +++ b/chrome/browser/ui/browser_commands.cc
-@@ -1493,6 +1493,18 @@
+@@ -1505,6 +1505,18 @@
      return;
    }
  

@@ -22,7 +22,9 @@ Barra lateral recolhida: o mouse tem que ficar um quarto de segundo perto da bor
        return;
      }
      BrowserView* view = BrowserView::GetBrowserViewForBrowser(browser_);
-@@ -193,6 +200,20 @@
+@@ -191,8 +198,22 @@
+     const float side = view->side_panel()->IsRightAligned()
+                            ? size.width() - point.x()
                             : point.x();
 -    const float reach = exited ? kReach : kRangaSidebarEdgeWidth;
 +    const float reach = exited ? kReach : kRevealZone;

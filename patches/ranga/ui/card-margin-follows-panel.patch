@@ -2,7 +2,7 @@ A margem do cartão da página acompanha o lado da barra lateral (esquerda ou di
 
 --- a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
 +++ b/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
-@@ -1425,7 +1425,13 @@
+@@ -1519,7 +1519,13 @@
    if (!base::CommandLine::ForCurrentProcess()->HasSwitch(
            "ranga-native-chrome") &&
        !is_fullscreen(layout_data_->window_state)) {

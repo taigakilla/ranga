@@ -2,29 +2,22 @@ Link aberto de um app (o Teams, por exemplo) abre no container do espaço ativo 
 
 --- a/chrome/browser/ui/navigator/browser_navigator.cc
 +++ b/chrome/browser/ui/navigator/browser_navigator.cc
-@@ -579,11 +579,16 @@
-     initiator = content::RenderFrameHost::FromFrameToken(
-         content::GlobalRenderFrameHostToken(params.initiator_process_id,
-                                             *params.initiator_frame_token));
+@@ -680,6 +680,13 @@
+                       params.initiator_process_id,
+                       *params.initiator_frame_token))
+             : nullptr;
 +    content::WebContents* source =
 +        initiator ? content::WebContents::FromRenderFrameHost(initiator)
 +                  : nullptr;
 +    if (source && params.browser->tab_strip_model()->GetIndexOfWebContents(
 +                      source) == TabStripModel::kNoTab) {
 +      initiator = nullptr;
-+      source = nullptr;
 +    }
-     if (scoped_refptr<content::SiteInstance> container =
--            RangaContainerSiteInstanceFor(
--                initiator ? content::WebContents::FromRenderFrameHost(initiator)
--                          : nullptr,
--                url)) {
-+            RangaContainerSiteInstanceFor(source, url)) {
-       initial_site_instance_for_new_contents = std::move(container);
-     }
-   }
-@@ -924,6 +929,23 @@
-     params->disposition = WindowOpenDisposition::NEW_FOREGROUND_TAB;
+     std::string window_container;
+     if (!initiator && (url.SchemeIsHTTPOrHTTPS() ||
+                        url == GURL(chrome::kChromeUINewTabURL))) {
+@@ -1043,6 +1050,23 @@
+     params->disposition = ui::mojom::WindowOpenDisposition::kNewForegroundTab;
    }
  
 +  if (source_browser && source_browser != params->browser &&

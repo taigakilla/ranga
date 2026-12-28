@@ -102,7 +102,7 @@ O "Restaurar páginas?" do Chromium sai de cena: a barra lateral do Ranga restau
      "extensions_toolbar_view_model.cc",
 --- a/chrome/browser/ui/views/session_crashed_bubble_view.cc
 +++ b/chrome/browser/ui/views/session_crashed_bubble_view.cc
-@@ -15,6 +15,8 @@
+@@ -16,18 +16,22 @@
  #include "base/memory/raw_ptr.h"
  #include "base/metrics/histogram_macros.h"
  #include "base/scoped_observation.h"
@@ -111,16 +111,21 @@ O "Restaurar páginas?" do Chromium sai de cena: a barra lateral do Ranga restau
  #include "build/branding_buildflags.h"
  #include "build/build_config.h"
  #include "chrome/browser/lifetime/browser_shutdown.h"
-@@ -27,6 +29,8 @@
+ #include "chrome/browser/metrics/metrics_reporting_state.h"
+ #include "chrome/browser/prefs/session_startup_pref.h"
+ #include "chrome/browser/profiles/profile.h"
++#include "chrome/browser/ranga/ranga_sidebar.h"
+ #include "chrome/browser/sessions/exit_type_service.h"
+ #include "chrome/browser/sessions/session_restore.h"
+ #include "chrome/browser/ui/browser_window/public/browser_collection_observer.h"
  #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
  #include "chrome/browser/ui/browser_window/public/global_browser_collection.h"
  #include "chrome/browser/ui/bubble_anchor_util.h"
-+#include "chrome/browser/ranga/ranga_sidebar.h"
 +#include "chrome/browser/ui/extensions/ranga_crashed_session.h"
+ #include "chrome/browser/ui/session_crashed_bubble.h"
  #include "chrome/browser/ui/tabs/tab_strip_model.h"
  #include "chrome/browser/ui/views/chrome_layout_provider.h"
- #include "chrome/browser/ui/views/chrome_typography.h"
-@@ -42,6 +46,7 @@
+@@ -44,6 +48,7 @@
  #include "components/strings/grit/components_strings.h"
  #include "content/public/browser/browser_context.h"
  #include "content/public/browser/browser_thread.h"
@@ -128,7 +133,7 @@ O "Restaurar páginas?" do Chromium sai de cena: a barra lateral do Ranga restau
  #include "ui/base/buildflags.h"
  #include "ui/base/interaction/element_identifier.h"
  #include "ui/base/l10n/l10n_util.h"
-@@ -285,6 +290,21 @@
+@@ -226,6 +231,21 @@
      return nullptr;
    }
  
@@ -143,7 +148,7 @@ O "Restaurar páginas?" do Chromium sai de cena: a barra lateral do Ranga restau
 +            kRangaSidebarExtensionId,
 +            std::make_unique<extensions::Event>(
 +                extensions::events::COMMANDS_ON_COMMAND, "commands.onCommand",
-+                std::move(args)));
++                base::MakeRefCounted<extensions::EventArgs>(std::move(args))));
 +    return nullptr;
 +  }
 +

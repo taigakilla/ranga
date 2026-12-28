@@ -38,27 +38,23 @@ A UI nativa que sobrou (diálogos, bolhas, menus, menu de contexto da página, p
                             ? base::FilePath(*state)
                             : base::GetHomeDir().Append(".local/state");
 -  return dir.Append("ranga").Append("frame-color");
--}
--
++  return dir.Append("ranga");
+ }
+ 
 -std::optional<SkColor> ReadFrameColor(const base::FilePath& path) {
 -  std::string text;
 -  if (!base::ReadFileToString(path, &text)) {
 -    return std::nullopt;
 -  }
 -  std::string_view hex = base::TrimWhitespaceASCII(text, base::TRIM_ALL);
-+  return dir.Append("ranga");
-+}
-+
 +std::optional<SkColor> ParseColor(std::string_view hex) {
    uint32_t value = 0;
    if ((hex.size() != 7 && hex.size() != 9) || hex[0] != '#' ||
        !base::HexStringToUInt(hex.substr(1), &value)) {
-@@ -51,6 +57,29 @@
-   }
-   return SkColorSetARGB(value & 0xff, (value >> 24) & 0xff,
+@@ -53,6 +59,29 @@
                          (value >> 16) & 0xff, (value >> 8) & 0xff);
-+}
-+
+ }
+ 
 +RangaColors ReadColors(const base::FilePath& dir) {
 +  RangaColors colors;
 +  std::string text;
@@ -80,9 +76,11 @@ A UI nativa que sobrou (diálogos, bolhas, menus, menu de contexto da página, p
 +    }
 +  }
 +  return colors;
- }
- 
++}
++
  class RangaFrameColor {
+  public:
+   static RangaFrameColor& Get() {
 @@ -60,7 +89,8 @@
      return *instance;
    }
@@ -128,7 +126,8 @@ A UI nativa que sobrou (diálogos, bolhas, menus, menu de contexto da página, p
 +  if (key.app_controller) {
      return;
    }
-+  ui::ColorMixer& mixer = provider->AddMixer();
+-  const SkColor color = SkColorSetA(*frame.color(), SK_AlphaOPAQUE);
+   ui::ColorMixer& mixer = provider->AddMixer();
 +  const Palette& palette = frame.palette();
 +  const struct {
 +    ui::ColorId id;
@@ -188,8 +187,7 @@ A UI nativa que sobrou (diálogos, bolhas, menus, menu de contexto da página, p
 +  if (!frame.color()) {
 +    return;
 +  }
-   const SkColor color = SkColorSetA(*frame.color(), SK_AlphaOPAQUE);
--  ui::ColorMixer& mixer = provider->AddMixer();
++  const SkColor color = SkColorSetA(*frame.color(), SK_AlphaOPAQUE);
    const ui::ColorId ids[] = {ui::kColorFrameActive, ui::kColorFrameInactive,
                               kColorToolbar, kColorSidePanelContentBackground,
                               kColorSidePanelContentAreaSeparator};

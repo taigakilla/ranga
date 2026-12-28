@@ -3,7 +3,7 @@ não vira uma janela de pop-up com barra de título.
 
 --- a/chrome/browser/ui/views/frame/browser_view.cc
 +++ b/chrome/browser/ui/views/frame/browser_view.cc
-@@ -4657,11 +4657,17 @@
+@@ -4278,11 +4278,17 @@
  }
  
  bool BrowserView::ShouldShowWindowTitle() const {

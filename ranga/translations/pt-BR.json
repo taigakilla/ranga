@@ -9,6 +9,10 @@
     "IDS_HELIUM_ONBOARDING_DATA_IMPORT_NO_BROWSERS": "Nenhum navegador compatível foi encontrado.",
     "IDS_HELIUM_ONBOARDING_DATA_IMPORT_DISCOVERY_ERROR": "Ocorreu um erro. Tente novamente.",
     "IDS_HELIUM_ONBOARDING_DATA_IMPORT_MAC_NOTICE_TITLE": "Não encontrou seu navegador anterior?",
-    "IDS_HELIUM_ONBOARDING_DATA_IMPORT_MAC_NOTICE_BODY": "O macOS impede que alguns navegadores sejam detectados automaticamente. Para ver mais opções, permita que o Ranga acesse esses navegadores nos <ph name=\"BEGIN_LINK_SETTINGS\"/>Ajustes do Sistema<ph name=\"END_LINK_SETTINGS\"/>."
+    "IDS_HELIUM_ONBOARDING_DATA_IMPORT_MAC_NOTICE_BODY": "O macOS impede que alguns navegadores sejam detectados automaticamente. Para ver mais opções, permita que o Ranga acesse esses navegadores nos <ph name=\"BEGIN_LINK_SETTINGS\"/>Ajustes do Sistema<ph name=\"END_LINK_SETTINGS\"/>.",
+    "IDS_CXMENU_OPEN_LINK_IN_CONTAINER": "Abrir link no espaço",
+    "IDS_CXMENU_OPEN_IN_CONTAINER": "Abrir uma cópia no espaço",
+    "IDS_CXMENU_NEW_TEMPORARY_CONTAINER": "Nova aba temporária",
+    "IDS_CXMENU_NO_CONTAINER": "Espaço principal"
   }
 }

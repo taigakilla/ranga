@@ -22,7 +22,7 @@ rangaPrivate.syncSpaces diz ao navegador os espaços da janela: abas novas sem q
 @@ -17,6 +21,44 @@
  #include "url/gurl.h"
  
- inline constexpr char kRangaContainerPartitionDomain[] = "ranga-container";
+ inline constexpr char kRangaContainerPartitionDomain[] = "containers";
 +inline constexpr char kRangaContainerSwitch[] = "ranga-container";
 +inline constexpr char kRangaContainerSessionKey[] = "ranga_container";
 +
@@ -102,7 +102,7 @@ rangaPrivate.syncSpaces diz ao navegador os espaços da janela: abas novas sem q
  #include "components/services/app_service/public/cpp/app_launch_params.h"
  #include "components/services/app_service/public/cpp/app_launch_util.h"
  #include "components/services/app_service/public/cpp/intent.h"
-@@ -153,6 +158,13 @@
+@@ -162,6 +167,13 @@
      return nullptr;
    }
  
@@ -116,7 +116,7 @@ rangaPrivate.syncSpaces diz ao navegador os espaços da janela: abas novas sem q
    // Place new windows on the specified display.
    std::optional<display::ScopedDisplayForNewWindows> scoped_display;
    if (params_->display_id != display::kInvalidDisplayId) {
-@@ -465,7 +477,22 @@
+@@ -489,7 +501,22 @@
      return nullptr;
    }
  
@@ -157,7 +157,7 @@ rangaPrivate.syncSpaces diz ao navegador os espaços da janela: abas novas sem q
  #include "base/json/values_util.h"
  #include "base/memory/raw_ptr.h"
  #include "base/memory/weak_ptr.h"
-@@ -29,6 +31,7 @@
+@@ -28,6 +30,7 @@
  #include "base/strings/stringprintf.h"
  #include "base/strings/to_string.h"
  #include "base/task/sequenced_task_runner.h"
@@ -165,7 +165,7 @@ rangaPrivate.syncSpaces diz ao navegador os espaços da janela: abas novas sem q
  #include "base/time/time.h"
  #include "base/types/optional_util.h"
  #include "base/values.h"
-@@ -38,6 +41,8 @@
+@@ -37,6 +40,8 @@
  #include "chrome/browser/apps/link_capturing/enable_link_capturing_infobar_delegate.h"
  #include "chrome/browser/profiles/profile.h"
  #include "chrome/browser/profiles/profiles_state.h"
@@ -174,7 +174,7 @@ rangaPrivate.syncSpaces diz ao navegador os espaços da janela: abas novas sem q
  #include "chrome/browser/sessions/app_session_service.h"
  #include "chrome/browser/sessions/app_session_service_factory.h"
  #include "chrome/browser/sessions/session_service_base.h"
-@@ -67,6 +72,7 @@
+@@ -66,6 +71,7 @@
  #include "chrome/browser/web_applications/locks/app_lock.h"
  #include "chrome/browser/web_applications/mojom/user_display_mode.mojom-shared.h"
  #include "chrome/browser/web_applications/os_integration/os_integration_manager.h"
@@ -182,10 +182,10 @@ rangaPrivate.syncSpaces diz ao navegador os espaços da janela: abas novas sem q
  #include "chrome/browser/web_applications/web_app_command_scheduler.h"
  #include "chrome/browser/web_applications/web_app_constants.h"
  #include "chrome/browser/web_applications/web_app_filter.h"
-@@ -534,6 +540,32 @@
+@@ -565,6 +571,32 @@
    // Incognito tabs reparent correctly, but remain incognito without any
    // indication to the user, so disallow it.
-   DCHECK(!profile->IsOffTheRecord());
+   CHECK(!profile->IsOffTheRecord(), base::NotFatalUntil::M162);
 +  base::AutoReset<std::string> container(&RangaLaunchingContainer(),
 +                                         RangaContainerOf(contents));
 +  std::optional<RangaSpaceInstall>& space_install = RangaPendingSpaceInstall();
@@ -242,7 +242,7 @@ rangaPrivate.syncSpaces diz ao navegador os espaços da janela: abas novas sem q
  #include "chrome/browser/web_applications/web_app_command_scheduler.h"
  #include "chrome/browser/web_applications/web_app_constants.h"
  #include "chrome/browser/web_applications/web_app_filter.h"
-@@ -729,9 +733,34 @@
+@@ -749,9 +753,34 @@
  
  void WebAppBrowserController::Uninstall(
      webapps::WebappUninstallSource webapp_uninstall_source) {
@@ -282,70 +282,72 @@ rangaPrivate.syncSpaces diz ao navegador os espaços da janela: abas novas sem q
  bool WebAppBrowserController::IsInstalled() const {
 --- a/chrome/browser/ui/navigator/browser_navigator.cc
 +++ b/chrome/browser/ui/navigator/browser_navigator.cc
-@@ -574,11 +574,11 @@
-       params.opener ? params.opener->GetSiteInstance()
-                     : tab_util::GetSiteInstanceForNewTab(
-                           params.browser->GetProfile(), url);
-+  content::RenderFrameHost* initiator = nullptr;
-   if (!params.opener && params.initiator_frame_token) {
--    content::RenderFrameHost* initiator =
--        content::RenderFrameHost::FromFrameToken(
--            content::GlobalRenderFrameHostToken(
--                params.initiator_process_id, *params.initiator_frame_token));
-+    initiator = content::RenderFrameHost::FromFrameToken(
-+        content::GlobalRenderFrameHostToken(params.initiator_process_id,
-+                                            *params.initiator_frame_token));
-     if (scoped_refptr<content::SiteInstance> container =
-             RangaContainerSiteInstanceFor(
-                 initiator ? content::WebContents::FromRenderFrameHost(initiator)
-@@ -587,6 +587,24 @@
-       initial_site_instance_for_new_contents = std::move(container);
-     }
-   }
-+  std::string window_container;
-+  if (!params.opener && !initiator &&
-+      (url.SchemeIsHTTPOrHTTPS() || url == GURL(chrome::kChromeUINewTabURL))) {
-+    auto it = RangaWindowContainers().find(params.browser->GetSessionID().id());
-+    if (it != RangaWindowContainers().end()) {
-+      window_container = it->second;
+@@ -29,6 +29,7 @@
+ #include "chrome/browser/platform_util.h"
+ #include "chrome/browser/prefs/incognito_mode_prefs.h"
+ #include "chrome/browser/profiles/profile.h"
++#include "chrome/browser/ranga/ranga_containers.h"
+ #include "chrome/browser/renderer_host/chrome_navigation_ui_data.h"
+ #include "chrome/browser/tab_contents/tab_util.h"
+ #include "chrome/browser/ui/browser_init_state.h"
+@@ -653,6 +672,34 @@
+                           params.browser->GetProfile(), url,
+                           containers::GetStoragePartitionConfigToInherit(
+                               params));
++  if (!params.opener) {
++    content::RenderFrameHost* initiator =
++        params.initiator_frame_token
++            ? content::RenderFrameHost::FromFrameToken(
++                  content::GlobalRenderFrameHostToken(
++                      params.initiator_process_id,
++                      *params.initiator_frame_token))
++            : nullptr;
++    std::string window_container;
++    if (!initiator && (url.SchemeIsHTTPOrHTTPS() ||
++                       url == GURL(chrome::kChromeUINewTabURL))) {
++      auto it =
++          RangaWindowContainers().find(params.browser->GetSessionID().id());
++      if (it != RangaWindowContainers().end()) {
++        window_container = it->second;
++      }
 +    }
-+  }
-+  if (!params.opener && !RangaLaunchingContainer().empty()) {
-+    window_container = RangaLaunchingContainer();
-+  }
-+  if (!window_container.empty()) {
-+    initial_site_instance_for_new_contents =
-+        content::SiteInstance::CreateForFixedStoragePartition(
-+            params.browser->GetProfile(), url,
-+            RangaContainerPartition(params.browser->GetProfile(),
-+                                    window_container));
++    if (!RangaLaunchingContainer().empty()) {
++      window_container = RangaLaunchingContainer();
++    }
++    if (!window_container.empty()) {
++      initial_site_instance_for_new_contents =
++          content::SiteInstance::CreateForFixedStoragePartition(
++              params.browser->GetProfile(), url,
++              RangaContainerPartition(params.browser->GetProfile(),
++                                      window_container));
++    }
 +  }
  
    WebContents::CreateParams create_params(
        params.browser->GetProfile(), initial_site_instance_for_new_contents);
 --- a/chrome/browser/ui/views/frame/browser_native_widget_aura_linux.cc
 +++ b/chrome/browser/ui/views/frame/browser_native_widget_aura_linux.cc
-@@ -6,6 +6,7 @@
- 
+@@ -10,6 +10,7 @@
  #include "base/functional/bind.h"
+ #include "base/strings/string_util.h"
  #include "chrome/browser/profiles/profile.h"
 +#include "chrome/browser/ranga/ranga_containers.h"
  #include "chrome/browser/ranga/ranga_links.h"
  #include "chrome/browser/shell_integration_linux.h"
  #include "chrome/browser/ui/browser_init_state.h"
-@@ -71,6 +72,9 @@
-     params.wayland_app_id = shell_integration_linux::GetXdgAppIdForWebApp(
-         BrowserInitState::From(&browser)->create_params().app_name,
-         browser.GetProfile()->GetPath());
+@@ -95,6 +96,9 @@
+     CHECK(!browser.GetProfile()->GetPath().empty());
+     window_class.wayland_app_id = shell_integration_linux::GetXdgAppIdForWebApp(
+         app_name, browser.GetProfile()->GetPath());
 +    if (!RangaLaunchingContainer().empty()) {
-+      params.wayland_app_id += "-" + RangaLaunchingContainer();
++      window_class.wayland_app_id += "-" + RangaLaunchingContainer();
 +    }
-   } else {
-     params.wayland_app_id = params.wm_class_class;
-   }
+     if (base::StartsWith(app_name, web_app::kCrxAppPrefix)) {
+       window_class.wm_class_name = window_class.wayland_app_id;
+     }
 --- a/chrome/browser/ui/tabs/tab_strip_model.cc
 +++ b/chrome/browser/ui/tabs/tab_strip_model.cc
-@@ -118,6 +118,7 @@
+@@ -124,6 +124,7 @@
  #include "content/public/browser/render_widget_host.h"
  #include "content/public/browser/render_widget_host_view.h"
  #include "content/public/browser/web_contents.h"
@@ -353,7 +355,7 @@ rangaPrivate.syncSpaces diz ao navegador os espaços da janela: abas novas sem q
  #include "content/public/common/url_constants.h"
  #include "media/base/media_switches.h"
  #include "third_party/abseil-cpp/absl/container/flat_hash_set.h"
-@@ -5203,6 +5204,25 @@
+@@ -5661,6 +5662,25 @@
        tab_to_remove->GetGroup();
    std::optional<int> next_selected_index =
        DetermineNewSelectedIndex(tab_to_remove);
@@ -381,27 +383,24 @@ rangaPrivate.syncSpaces diz ao navegador os espaços da janela: abas novas sem q
      next_selected_index = GetIndexOfTab(
 --- a/chrome/browser/web_applications/os_integration/web_app_shortcut_linux.cc
 +++ b/chrome/browser/web_applications/os_integration/web_app_shortcut_linux.cc
-@@ -14,6 +14,7 @@
- #include "base/base_paths.h"
+@@ -16,6 +16,7 @@
  #include "base/check_is_test.h"
  #include "base/environment.h"
+ #include "base/feature_list.h"
 +#include "base/files/file_enumerator.h"
  #include "base/files/file_path.h"
  #include "base/files/file_util.h"
  #include "base/files/scoped_temp_dir.h"
-@@ -34,8 +35,11 @@
- #include "base/strings/string_number_conversions.h"
- #include "base/strings/string_util.h"
- #include "base/strings/to_string.h"
-+#include "base/strings/utf_string_conversions.h"
+@@ -43,6 +44,8 @@
  #include "base/task/task_runner.h"
  #include "base/threading/scoped_blocking_call.h"
+ #include "base/version_info/nix/version_extra_utils.h"
 +#include "chrome/browser/ranga/ranga_containers.h"
 +#include "chrome/browser/ranga/ranga_space_apps.h"
  #include "chrome/browser/shell_integration.h"
  #include "chrome/browser/shell_integration_linux.h"
- #include "chrome/browser/web_applications/os_integration/os_integration_test_override.h"
-@@ -478,6 +482,56 @@
+ #include "chrome/browser/web_applications/os_integration/dynamic_launcher_portal.h"
+@@ -957,6 +960,57 @@
    return result;
  }
  
@@ -411,12 +410,13 @@ rangaPrivate.syncSpaces diz ao navegador os espaços da janela: abas novas sem q
 +                               const base::FilePath& profile_path,
 +                               const std::string& app_id) {
 +  base::FileEnumerator files(
-+      base::nix::GetXDGDataWriteLocation(env).Append("applications"),
++      shell_integration_linux::GetHostXDGDataWriteLocation(env).Append(
++          "applications"),
 +      /*recursive=*/false, base::FileEnumerator::FILES,
 +      GetShortcutFileName(profile_path, app_id) + "-*.desktop");
 +  for (base::FilePath file = files.Next(); !file.empty(); file = files.Next()) {
-+    DeleteShortcutInApplicationsMenu(file.BaseName(),
-+                                     base::FilePath(kDirectoryFilename));
++    DeleteShortcutInApplicationsMenuLegacy(env, file.BaseName(),
++                                           base::FilePath(kDirectoryFilename));
 +  }
 +}
 +
@@ -439,13 +439,13 @@ rangaPrivate.syncSpaces diz ao navegador os espaços da janela: abas novas sem q
 +        shell_integration_linux::GetDesktopFileContentsForCommand(
 +            command, app_name, shortcut_info.url,
 +            shortcut_info.title + u" — " + base::UTF8ToUTF16(name), icon_name,
-+            "", "", false, "", {});
++            "", "", "", false, "", {});
 +    std::string filename =
 +        GetShortcutFileName(shortcut_info.profile_path, shortcut_info.app_id) +
 +        "-" + container;
 +    base::i18n::ReplaceIllegalCharactersInPath(&filename, '_');
 +    base::ReplaceChars(filename, " ", "_", &filename);
-+    success = CreateShortcutInApplicationsMenu(
++    success = CreateShortcutInApplicationsMenuLegacy(
 +                  env, base::FilePath(filename + ".desktop"), contents,
 +                  directory_filename, directory_contents) &&
 +              success;
@@ -455,10 +455,10 @@ rangaPrivate.syncSpaces diz ao navegador os espaços da janela: abas novas sem q
 +
 +}  // namespace
 +
- bool CreateDesktopShortcut(base::Environment* env,
-                            const ShortcutInfo& shortcut_info,
-                            const ShortcutLocations& creation_locations) {
-@@ -617,18 +671,36 @@
+ void CreateDesktopShortcut(const ShortcutInfo& shortcut_info,
+                            const ShortcutLocations& creation_locations,
+                            base::OnceCallback<void(bool)> callback) {
+@@ -1103,15 +1157,34 @@
      mime_types.push_back("x-scheme-handler/" + protocol_handler);
    }
  
@@ -477,11 +477,8 @@ rangaPrivate.syncSpaces diz ao navegador os espaços da janela: abas novas sem q
 +      spaces ? !spaces->main
 +             : creation_locations.applications_menu_location ==
 +                   APP_MENU_LOCATION_HIDDEN,
-       "", std::move(shortcut_info.actions));
-   success = CreateShortcutInApplicationsMenu(env, shortcut_filename, contents,
-                                              directory_filename,
-                                              directory_contents) &&
-             success;
+       "", shortcut_info.actions);
+ 
 +  if (!shortcut_info.app_id.empty()) {
 +    DeleteRangaSpaceShortcuts(env, shortcut_info.profile_path,
 +                              shortcut_info.app_id);
@@ -493,17 +490,18 @@ rangaPrivate.syncSpaces diz ao navegador os espaços da janela: abas novas sem q
 +                                        directory_contents) &&
 +              success;
 +  }
-   if (success) {
-     RecordCreateShortcut(CreateShortcutResult::kSuccess);
-   }
-@@ -730,6 +802,7 @@
++
+   CreateShortcutInApplicationsMenu(
+       env, shortcut_info, shortcut_filename, contents, directory_filename,
+       directory_contents,
+@@ -1247,6 +1320,7 @@
+   // it's populated.
+   // TODO(https://crbug.com/332935566): Support this by saving the xdg calls.
    if (!test_override || GetInstalledLaunchXdgUtilityForTesting()) {
-     deleted_from_application_menu = DeleteShortcutInApplicationsMenu(
-         shortcut_filename, base::FilePath(kDirectoryFilename));
 +    DeleteRangaSpaceShortcuts(env, profile_path, extension_id);
-   }
- 
-   bool deleted_from_icon_storage = true;
+     DeleteShortcutInApplicationsMenu(env, shortcut_filename,
+                                      base::FilePath(kDirectoryFilename),
+                                      std::move(on_app_menu_deleted));
 --- a/chrome/browser/sessions/session_service_base.cc
 +++ b/chrome/browser/sessions/session_service_base.cc
 @@ -22,6 +22,7 @@
@@ -514,7 +512,7 @@ rangaPrivate.syncSpaces diz ao navegador os espaços da janela: abas novas sem q
  #include "chrome/browser/sessions/session_service_base_observer.h"
  #include "chrome/browser/sessions/session_service_log.h"
  #include "chrome/browser/sessions/session_service_utils.h"
-@@ -280,6 +281,11 @@
+@@ -282,6 +283,11 @@
    }
    SetTabWindow(session_tab_helper->window_id(),
                 session_tab_helper->session_id());
@@ -526,7 +524,7 @@ rangaPrivate.syncSpaces diz ao navegador os espaços da janela: abas novas sem q
    std::string app_id = apps::GetAppIdForWebContents(contents);
    if (!app_id.empty()) {
      SetTabExtensionAppID(session_tab_helper->window_id(),
-@@ -632,6 +638,12 @@
+@@ -637,6 +643,12 @@
        sessions::CreateLastActiveTimeCommand(session_id,
                                              tab->GetLastActiveTime()));
  
@@ -541,23 +539,23 @@ rangaPrivate.syncSpaces diz ao navegador os espaços da janela: abas novas sem q
    // For now it needs to stay to support SessionService restoring apps.
 --- a/chrome/browser/sessions/session_restore.cc
 +++ b/chrome/browser/sessions/session_restore.cc
-@@ -16,6 +16,7 @@
- #include <string_view>
- #include <utility>
+@@ -2,6 +2,7 @@
+ // Use of this source code is governed by a BSD-style license that can be
+ // found in the LICENSE file.
  
 +#include "base/auto_reset.h"
- #include "base/command_line.h"
- #include "base/containers/flat_map.h"
- #include "base/debug/alias.h"
-@@ -43,6 +44,7 @@
- #include "chrome/browser/buildflags.h"
+ #include "chrome/browser/sessions/session_restore.h"
+ 
+ #include <stddef.h>
+@@ -45,6 +46,7 @@
+ #include "chrome/browser/page_content_annotations/page_content_extraction_service_factory.h"
  #include "chrome/browser/prefs/session_startup_pref.h"
  #include "chrome/browser/profiles/keep_alive/profile_keep_alive_types.h"
 +#include "chrome/browser/ranga/ranga_containers.h"
  #include "chrome/browser/profiles/keep_alive/scoped_profile_keep_alive.h"
  #include "chrome/browser/profiles/profile.h"
  #include "chrome/browser/profiles/profile_attributes_entry.h"
-@@ -846,6 +848,17 @@
+@@ -896,6 +898,17 @@
            show_state = ui::mojom::WindowShowState::kNormal;
            has_visible_browser = true;
          }
@@ -585,31 +583,27 @@ rangaPrivate.syncSpaces diz ao navegador os espaços da janela: abas novas sem q
  #include <map>
  #include <memory>
  #include <utility>
-@@ -13,6 +14,7 @@
- #include "chrome/browser/apps/app_service/web_contents_app_id_utils.h"
+@@ -15,6 +16,7 @@
+ #include "chrome/browser/contextual_tasks/contextual_tasks_tab_restore_data.h"
  #include "chrome/browser/glic/glic_tab_restore_helper.h"
  #include "chrome/browser/profiles/profile.h"
 +#include "chrome/browser/ranga/ranga_containers.h"
  #include "chrome/browser/sessions/session_restore.h"
  #include "chrome/browser/sessions/session_service_base.h"
  #include "chrome/browser/sessions/session_service_lookup.h"
-@@ -72,6 +74,16 @@
-       content::CreateMapWithDefaultSessionStorageNamespace(
-           browser->GetProfile(), session_storage_namespace);
-   WebContents::CreateParams create_params(browser->GetProfile());
+@@ -90,6 +92,12 @@
+         helium_pins::HeliumPinsTabController::GetRestoredStoragePartitionConfig(
+             browser->GetProfile(), extra_data);
+   }
 +  if (auto container = extra_data.find(kRangaContainerSessionKey);
-+      container != extra_data.end() && !container->second.empty() &&
-+      !navigations.empty()) {
-+    const SerializedNavigationEntry& entry = navigations[std::min<size_t>(
-+        std::max(selected_navigation, 0), navigations.size() - 1)];
-+    create_params.site_instance =
-+        content::SiteInstance::CreateForFixedStoragePartition(
-+            browser->GetProfile(), entry.virtual_url(),
-+            RangaContainerPartition(browser->GetProfile(), container->second));
++      !storage_partition_config && container != extra_data.end() &&
++      !container->second.empty() && !navigations.empty()) {
++    storage_partition_config =
++        RangaContainerPartition(browser->GetProfile(), container->second);
 +  }
-   create_params.initially_hidden = initially_hidden;
-   create_params.desired_renderer_state =
-       WebContents::CreateParams::kNoRendererProcess;
+ 
+   if (storage_partition_config) {
+     const GURL& url = navigations[selected_navigation].virtual_url();
 --- a/chrome/common/extensions/api/ranga_private.idl
 +++ b/chrome/common/extensions/api/ranga_private.idl
 @@ -35,6 +35,27 @@

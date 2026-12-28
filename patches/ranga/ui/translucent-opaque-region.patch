@@ -7,10 +7,10 @@ Com o material translúcido do Ranga, a janela não declara região opaca pro co
  #include "build/build_config.h"
  #include "chrome/browser/ui/browser_init_state.h"
 +#include "chrome/browser/ui/color/ranga_color_mixer.h"
+ #include "chrome/browser/ui/exclusive_access/exclusive_access_manager.h"
+ #include "chrome/browser/ui/exclusive_access/fullscreen_controller.h"
  #include "chrome/browser/ui/tabs/tab_strip_model.h"
- #include "chrome/browser/ui/views/frame/browser_frame_view_linux.h"
- #include "chrome/browser/ui/views/frame/browser_native_widget_aura_linux.h"
-@@ -194,7 +195,11 @@
+@@ -196,7 +197,11 @@
        opaque_region.push_back(
            gfx::ScaleToEnclosingRect(opaque_region_dip, scale));
      }

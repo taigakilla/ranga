@@ -2,7 +2,7 @@ A barra e o onboarding do Ranga podem ler e marcar helium.services.schema_versio
 
 --- a/chrome/browser/extensions/api/settings_private/prefs_util.cc
 +++ b/chrome/browser/extensions/api/settings_private/prefs_util.cc
-@@ -503,6 +503,8 @@
+@@ -515,6 +515,8 @@
        settings_api::PrefType::kBoolean;
    (*s_allowlist)[::prefs::kHeliumDidOnboarding] =
        settings_api::PrefType::kBoolean;

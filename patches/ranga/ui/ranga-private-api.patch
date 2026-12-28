@@ -61,7 +61,7 @@ API privada chrome.rangaPrivate, só para a barra lateral do Ranga: ações das 
 +};
 --- a/chrome/common/extensions/api/api_sources.gni
 +++ b/chrome/common/extensions/api/api_sources.gni
-@@ -89,6 +89,7 @@ if (enable_extensions) {
+@@ -88,6 +88,7 @@
      "indigo_private.webidl",
      "language_settings_private.webidl",
      "passwords_private.webidl",
@@ -71,7 +71,7 @@ API privada chrome.rangaPrivate, só para a barra lateral do Ranga: ações das 
      "settings_private.idl",
 --- a/chrome/common/extensions/api/_api_features.json
 +++ b/chrome/common/extensions/api/_api_features.json
-@@ -553,6 +553,10 @@
+@@ -537,6 +537,10 @@
      "dependencies": ["permission:identity"],
      "contexts": ["privileged_extension"]
    },
@@ -84,7 +84,7 @@ API privada chrome.rangaPrivate, só para a barra lateral do Ranga: ações das 
      "contexts": [
 --- a/chrome/common/extensions/api/_permission_features.json
 +++ b/chrome/common/extensions/api/_permission_features.json
-@@ -482,6 +482,12 @@
+@@ -477,6 +477,12 @@
      "channel": "stable",
      "extension_types": ["extension", "platform_app"]
    },
@@ -99,7 +99,7 @@ API privada chrome.rangaPrivate, só para a barra lateral do Ranga: ações das 
      "extension_types": ["extension"],
 --- a/extensions/common/mojom/api_permission_id.mojom
 +++ b/extensions/common/mojom/api_permission_id.mojom
-@@ -305,5 +305,6 @@ enum APIPermissionID {
+@@ -305,5 +305,6 @@
    // "ExtensionPermission3" enum in
    // tools/metrics/histograms/metadata/extensions/enums.xml (by running
    // update_extension_permission.py).
@@ -108,7 +108,7 @@ API privada chrome.rangaPrivate, só para a barra lateral do Ranga: ações das 
  };
 --- a/chrome/common/extensions/permissions/chrome_api_permissions.cc
 +++ b/chrome/common/extensions/permissions/chrome_api_permissions.cc
-@@ -175,6 +175,8 @@ constexpr APIPermissionInfo::InitInfo pe
+@@ -165,6 +165,8 @@
       APIPermissionInfo::kFlagCannotBeOptional},
      {APIPermissionID::kPdfViewerPrivate, "pdfViewerPrivate"},
      {APIPermissionID::kIndigoPrivate, "indigoPrivate"},
@@ -119,7 +119,7 @@ API privada chrome.rangaPrivate, só para a barra lateral do Ranga: ações das 
      {APIPermissionID::kResourcesPrivate, "resourcesPrivate",
 --- a/chrome/browser/extensions/api/BUILD.gn
 +++ b/chrome/browser/extensions/api/BUILD.gn
-@@ -114,6 +114,7 @@ group("api_implementations") {
+@@ -115,6 +115,7 @@
      public_deps += [
        "//chrome/browser/extensions/api/contextual_tasks_private",
        "//chrome/browser/extensions/api/indigo_private",
@@ -417,7 +417,7 @@ API privada chrome.rangaPrivate, só para a barra lateral do Ranga: ações das 
 +}  // namespace extensions
 --- a/chrome/browser/ui/extensions/BUILD.gn
 +++ b/chrome/browser/ui/extensions/BUILD.gn
-@@ -54,6 +54,7 @@ source_set("extensions") {
+@@ -54,6 +54,7 @@
      "extensions_overrides/simple_overrides.h",
      "extensions_toolbar_view_model.h",
      "icon_with_badge_image_source.h",
@@ -425,7 +425,7 @@ API privada chrome.rangaPrivate, só para a barra lateral do Ranga: ações das 
      "reload_page_dialog_controller.h",
      "search_override_stack.h",
      "settings_api_bubble_helpers.h",
-@@ -173,6 +174,7 @@ source_set("impl") {
+@@ -173,6 +174,7 @@
      "extension_uninstall_dialog_impl.cc",
      "extensions_container.cc",
      "extensions_menu_view_model.cc",
@@ -552,7 +552,7 @@ API privada chrome.rangaPrivate, só para a barra lateral do Ranga: ações das 
  using extensions::ActionInfo;
  
  ExtensionActionDelegateDesktop::ExtensionActionDelegateDesktop(
-@@ -89,10 +129,14 @@ void ExtensionActionDelegateDesktop::Sho
+@@ -91,10 +131,14 @@
    views::BubbleBorder::Arrow arrow =
        extensions_container_views_ ? extensions_container_views_->GetPopupArrow()
                                    : views::BubbleBorder::TOP_RIGHT;

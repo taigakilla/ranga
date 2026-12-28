@@ -18,16 +18,16 @@ Branding do Ranga no que não é texto de interface: produto "Ranga" (BRANDING),
  MAC_CREATOR_CODE=Cr24
 --- a/chrome/BUILD.gn
 +++ b/chrome/BUILD.gn
-@@ -157,7 +157,7 @@
+@@ -120,7 +120,7 @@
    if (is_win) {
-     _chrome_output_name = "initialexe/chrome"
+     _chrome_output_name = "chrome"
    } else {
 -    _chrome_output_name = "helium"
 +    _chrome_output_name = "ranga"
    }
  
    executable("chrome_initial") {
-@@ -1887,20 +1887,20 @@
+@@ -1918,20 +1918,20 @@
      }
  
      extract_symbols("chrome_symbols") {
@@ -54,15 +54,15 @@ Branding do Ranga no que não é texto de interface: produto "Ranga" (BRANDING),
          # GYP used "ia32" so keep that naming for back-compat.
 --- a/components/crash/core/app/BUILD.gn
 +++ b/components/crash/core/app/BUILD.gn
-@@ -282,7 +282,7 @@
-   # We build a chromium-specific crashpad_handler executable so that we can
+@@ -281,7 +281,7 @@
    # define custom UserStreamDataSources.
    executable("chrome_crashpad_handler") {
--    output_name = "helium_crashpad_handler"
-+    output_name = "ranga_crashpad_handler"
+     if (is_linux) {
+-      output_name = "helium_crashpad_handler"
++      output_name = "ranga_crashpad_handler"
+     }
      sources = [ "chrome_crashpad_handler.cc" ]
  
-     deps = [
 --- a/components/crash/core/app/crashpad_linux.cc
 +++ b/components/crash/core/app/crashpad_linux.cc
 @@ -179,7 +179,7 @@
@@ -76,7 +76,7 @@ Branding do Ranga no que não é texto de interface: produto "Ranga" (BRANDING),
      // to ChromeOS's /sbin/crash_reporter which in turn passes the dump to
 --- a/chrome/installer/linux/BUILD.gn
 +++ b/chrome/installer/linux/BUILD.gn
-@@ -71,8 +71,8 @@
+@@ -74,8 +74,8 @@
  }
  
  packaging_files_executables = [
@@ -87,7 +87,7 @@ Branding do Ranga no que não é texto de interface: produto "Ranga" (BRANDING),
  ]
  
  packaging_files_shlibs = []
-@@ -206,12 +206,12 @@
+@@ -209,12 +209,12 @@
  }
  
  strip_binary("strip_chrome_binary") {
@@ -102,22 +102,6 @@ Branding do Ranga no que não é texto de interface: produto "Ranga" (BRANDING),
    deps = [ "//components/crash/core/app:chrome_crashpad_handler" ]
  }
  
---- a/chrome/common/channel_info_posix.cc
-+++ b/chrome/common/channel_info_posix.cc
-@@ -139,11 +139,11 @@
-   // Allow $CHROME_DESKTOP to override the built-in value, so that development
-   // versions can set themselves as the default without interfering with
-   // non-official, packaged versions using the built-in value.
--  std::optional<std::string> name = env->GetVar("HELIUM_DESKTOP");
-+  std::optional<std::string> name = env->GetVar("RANGA_DESKTOP");
-   if (name.has_value() && !name.value().empty()) {
-     return name.value();
-   }
--  return "helium.desktop";
-+  return "ranga.desktop";
- #endif
- }
- #endif  // BUILDFLAG(IS_LINUX)
 --- a/chrome/common/chrome_paths_linux.cc
 +++ b/chrome/common/chrome_paths_linux.cc
 @@ -81,7 +81,7 @@
@@ -141,7 +125,7 @@ Branding do Ranga no que não é texto de interface: produto "Ranga" (BRANDING),
  
 --- a/chrome/browser/memory_details_linux.cc
 +++ b/chrome/browser/memory_details_linux.cc
-@@ -118,7 +118,7 @@
+@@ -117,7 +117,7 @@
    ProcessData current_browser =
        GetProcessDataMemoryInformation(GetAllChildren(process_map, getpid()));
    current_browser.name = base::ASCIIToUTF16(version_info::GetProductName());
@@ -152,7 +136,7 @@ Branding do Ranga no que não é texto de interface: produto "Ranga" (BRANDING),
         i != current_browser.processes.end(); ++i) {
 --- a/media/audio/pulse/pulse_util.cc
 +++ b/media/audio/pulse/pulse_util.cc
-@@ -39,8 +39,8 @@
+@@ -37,8 +37,8 @@
  constexpr char kBrowserDisplayName[] = "google-chrome";
  #define PRODUCT_STRING "Google Chrome"
  #else
@@ -165,7 +149,7 @@ Branding do Ranga no que não é texto de interface: produto "Ranga" (BRANDING),
  #if defined(DLOPEN_PULSEAUDIO)
 --- a/chrome/browser/shell_integration_linux.cc
 +++ b/chrome/browser/shell_integration_linux.cc
-@@ -485,7 +485,7 @@
+@@ -601,7 +601,7 @@
  }
  
  std::string GetIconName() {
@@ -173,7 +157,7 @@ Branding do Ranga no que não é texto de interface: produto "Ranga" (BRANDING),
 +  return "ranga";
  }
  
- bool GetExistingShortcutContents(base::Environment* env,
+ base::FilePath GetSnapRealHome(base::Environment* env) {
 --- a/components/crash/core/browser/resources/crashes.ts
 +++ b/components/crash/core/browser/resources/crashes.ts
 @@ -223,7 +223,7 @@
@@ -185,3 +169,19 @@ Branding do Ranga no que não é texto de interface: produto "Ranga" (BRANDING),
    for (const param in params) {
      href = appendParam(href, param, params[param]!);
    }
+--- a/base/version_info/nix/version_extra_utils.cc
++++ b/base/version_info/nix/version_extra_utils.cc
+@@ -112,11 +112,11 @@
+   // Allow $CHROME_DESKTOP to override the built-in value, so that development
+   // versions can set themselves as the default without interfering with
+   // non-official, packaged versions using the built-in value.
+-  std::string name = env.GetVar("HELIUM_DESKTOP").value_or(std::string());
++  std::string name = env.GetVar("RANGA_DESKTOP").value_or(std::string());
+   if (!name.empty()) {
+     return name;
+   }
+-  return "helium.desktop";
++  return "ranga.desktop";
+ #endif
+ }
+ 

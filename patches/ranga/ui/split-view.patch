@@ -190,7 +190,7 @@ Abas divididas do Ranga: cada metade ganha no canto de cima os botões arrastar,
    EXTENSION_FUNCTION_VALIDATE(params);
 --- a/chrome/browser/ui/views/frame/browser_view.cc
 +++ b/chrome/browser/ui/views/frame/browser_view.cc
-@@ -5711,6 +5711,7 @@
+@@ -5348,6 +5348,7 @@
    if (auto* progress = RangaProgressView(this)) {
      progress->SetCard(RangaContentsArea(this), IsFullscreen() ? 0 : 12);
    }

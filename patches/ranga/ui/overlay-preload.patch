@@ -2,7 +2,7 @@ Spotlight e busca na página pré-carregados quando a janela abre, como a troca 
 
 --- a/chrome/browser/ui/views/frame/browser_view.cc
 +++ b/chrome/browser/ui/views/frame/browser_view.cc
-@@ -2390,6 +2390,8 @@
+@@ -1932,6 +1932,8 @@
        InvalidateLayout();
      } else {
        RangaOverlayFor(this, "switcher.html")->Preload();

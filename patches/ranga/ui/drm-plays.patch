@@ -1,0 +1,24 @@
+Streaming com DRM toca direto, como no Chrome: o Ranga já instala o Widevine (ranga-widevine), então o consentimento pra usar o Widevine vem dado e conteúdo protegido fica permitido por padrão em cada site. Desligar continua nas configurações (helium.protected_content_enabled) e bloquear um site, nas informações do site.
+
+--- a/chrome/browser/chrome_content_browser_client.cc
++++ b/chrome/browser/chrome_content_browser_client.cc
+@@ -1638,7 +1638,7 @@
+ // static
+ void ChromeContentBrowserClient::RegisterLocalStatePrefs(
+     PrefRegistrySimple* registry) {
+-  registry->RegisterBooleanPref(prefs::kHeliumWidevineConsent, false);
++  registry->RegisterBooleanPref(prefs::kHeliumWidevineConsent, true);
+   registry->RegisterBooleanPref(prefs::kHeliumProtectedContentEnabled, true);
+   registry->RegisterFilePathPref(prefs::kDiskCacheDir, base::FilePath());
+   registry->RegisterIntegerPref(prefs::kDiskCacheSize, 0);
+--- a/components/content_settings/core/browser/content_settings_registry.cc
++++ b/components/content_settings/core/browser/content_settings_registry.cc
+@@ -820,7 +820,7 @@
+            ContentSettingsInfo::INHERIT_IN_INCOGNITO,
+            PermissionSettingsInfo::EXCEPTIONS_ON_SECURE_AND_INSECURE_ORIGINS);
+ 
+-  Register(ContentSettingsType::HELIUM_DRM, "helium-drm", CONTENT_SETTING_ASK,
++  Register(ContentSettingsType::HELIUM_DRM, "helium-drm", CONTENT_SETTING_ALLOW,
+            WebsiteSettingsInfo::UNSYNCABLE, /*allowlisted_primary_schemes=*/{},
+            {CONTENT_SETTING_ALLOW, CONTENT_SETTING_BLOCK, CONTENT_SETTING_ASK},
+            WebsiteSettingsInfo::REQUESTING_ORIGIN_ONLY_SCOPE,

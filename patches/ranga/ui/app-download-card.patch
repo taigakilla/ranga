@@ -2,7 +2,7 @@ Downloads nos PWAs: a janela de um app não tem barra lateral, então um downloa
 
 --- a/chrome/browser/download/download_prefs.cc
 +++ b/chrome/browser/download/download_prefs.cc
-@@ -364,7 +364,7 @@
+@@ -365,7 +365,7 @@
    registry->RegisterIntegerPref(policy::policy_prefs::kDownloadRestrictions, 0);
    // TODO(chlily): Clean up the following two prefs once SysUI integration is
    // enabled by default.
@@ -21,7 +21,7 @@ Downloads nos PWAs: a janela de um app não tem barra lateral, então um downloa
  #include "chrome/browser/ui/web_applications/app_browser_controller.h"
  #include "extensions/browser/extension_util.h"
  #endif
-@@ -255,6 +256,9 @@
+@@ -258,6 +259,9 @@
  
    content::WebContents* web_contents =
        content::DownloadItemUtils::GetWebContents(item);
@@ -31,7 +31,7 @@ Downloads nos PWAs: a janela de um app não tem barra lateral, então um downloa
    if (web_contents) {
  #if BUILDFLAG(IS_ANDROID)
      if (!needs_to_render) {
-@@ -264,6 +268,9 @@
+@@ -267,6 +271,9 @@
      BrowserWindowInterface* browser =
          GlobalBrowserCollection::GetInstance()->FindBrowserWithTab(
              web_contents);
@@ -41,7 +41,7 @@ Downloads nos PWAs: a janela de um app não tem barra lateral, então um downloa
      // If the download occurs in a new tab (or web app window), and it's not a
      // save page download (started before initial navigation completed) close
      // it. Avoid calling CloseContents if the tab is not in this browser's tab
-@@ -286,4 +293,9 @@
+@@ -289,4 +296,9 @@
  
    DownloadItemModel(item).SetWasUINotified(true);
    delegate_->OnNewDownloadReady(item);

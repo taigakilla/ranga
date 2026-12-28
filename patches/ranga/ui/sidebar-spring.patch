@@ -145,7 +145,7 @@ Barra lateral com mola: recolher, fixar e o toque na borda animam a barra com um
    Profile* profile = browser->GetProfile()->GetOriginalProfile();
 --- a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
 +++ b/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
-@@ -1229,17 +1229,27 @@
+@@ -1321,17 +1321,27 @@
  
      // Not all of the width may be visible on the screen.
      const int target_width = horizontal_layout.side_panel_width;
@@ -181,7 +181,7 @@ Barra lateral com mola: recolher, fixar e o toque na borda animam a barra com um
  
      // Add `container_inset_padding` to the top of the side panel to separate it
      // from the horizontal tab strip. SidePanel draws the top on top of the top
-@@ -1271,12 +1281,10 @@
+@@ -1363,12 +1373,10 @@
                        side_panel_animation_content_bounds);
      }
  
@@ -198,7 +198,7 @@ Barra lateral com mola: recolher, fixar e o toque na borda animam a barra com um
      }
    }
  
-@@ -1445,10 +1453,7 @@
+@@ -1539,10 +1547,7 @@
            "ranga-native-chrome") &&
        !is_fullscreen(layout_data_->window_state)) {
      const bool panel_shown =

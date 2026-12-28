@@ -2,22 +2,23 @@ Procurar na página do Ranga: Ctrl+F, F3, Ctrl+G, o menu e o comando do spotligh
 
 --- a/chrome/browser/ui/views/frame/ranga_spotlight_view.h
 +++ b/chrome/browser/ui/views/frame/ranga_spotlight_view.h
-@@ -1,9 +1,15 @@
+@@ -1,10 +1,16 @@
  #ifndef CHROME_BROWSER_UI_VIEWS_FRAME_RANGA_SPOTLIGHT_VIEW_H_
  #define CHROME_BROWSER_UI_VIEWS_FRAME_RANGA_SPOTLIGHT_VIEW_H_
-+
+ 
 +#include <string>
 +#include <string_view>
- 
++
  #include "base/functional/callback.h"
  #include "ui/base/metadata/metadata_header_macros.h"
  #include "ui/views/controls/webview/webview.h"
-+
+ 
 +class BrowserView;
 +class BrowserWindowInterface;
- 
++
  namespace content {
  class BrowserContext;
+ class NavigationEntry;
 @@ -20,18 +26,26 @@
  
   public:
@@ -143,7 +144,7 @@ Procurar na página do Ranga: Ctrl+F, F3, Ctrl+G, o menu e o comando do spotligh
 +}
 --- a/chrome/browser/ui/views/frame/browser_view.cc
 +++ b/chrome/browser/ui/views/frame/browser_view.cc
-@@ -1493,25 +1493,8 @@
+@@ -1512,25 +1512,8 @@
  }
  
  void ShowRangaSpotlight(BrowserView* browser_view, bool new_tab) {
@@ -173,15 +174,15 @@ Procurar na página do Ranga: Ctrl+F, F3, Ctrl+G, o menu e o comando do spotligh
  void DispatchRangaCommand(BrowserView* browser_view, std::string_view command) {
 --- a/chrome/browser/ui/browser_commands.cc
 +++ b/chrome/browser/ui/browser_commands.cc
-@@ -277,6 +277,7 @@
+@@ -286,6 +286,7 @@
  #include "chrome/browser/ui/toasts/toast_controller.h"
  #include "chrome/browser/ui/toasts/toast_features.h"
  #include "chrome/browser/ui/views/contextual_tasks/contextual_tasks_close_button_controller.h"
 +#include "chrome/browser/ui/views/frame/ranga_spotlight_view.h"
  #endif
  
- namespace {
-@@ -2555,6 +2556,10 @@
+ #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC) || BUILDFLAG(IS_LINUX)
+@@ -2567,6 +2568,10 @@
  void FindInPage(BrowserWindowInterface* browser,
                  bool find_next,
                  bool forward_direction) {
@@ -252,7 +253,7 @@ Procurar na página do Ranga: Ctrl+F, F3, Ctrl+G, o menu e o comando do spotligh
  #include "extensions/browser/extension_function.h"
  
  namespace extensions {
-@@ -45,6 +48,36 @@
+@@ -45,6 +48,38 @@
    ResponseAction Run() override;
  };
  
@@ -261,12 +262,14 @@ Procurar na página do Ranga: Ctrl+F, F3, Ctrl+G, o menu e o comando do spotligh
 + public:
 +  DECLARE_EXTENSION_FUNCTION("rangaPrivate.find", UNKNOWN)
 +
++  RangaPrivateFindFunction();
++
 +  void OnFindResultAvailable(content::WebContents* web_contents) override;
 +  void OnFindEmptyText(content::WebContents* web_contents) override;
 +  void OnFindTabHelperDestroyed(find_in_page::FindTabHelper* helper) override;
 +
 + protected:
-+  ~RangaPrivateFindFunction() override = default;
++  ~RangaPrivateFindFunction() override;
 +  ResponseAction Run() override;
 +
 + private:
@@ -308,12 +311,10 @@ Procurar na página do Ranga: Ctrl+F, F3, Ctrl+G, o menu e o comando do spotligh
  #include "components/tabs/public/tab_interface.h"
  #include "content/public/browser/navigation_controller.h"
  #include "content/public/browser/storage_partition.h"
-@@ -206,6 +209,86 @@
-     }
-   }
+@@ -208,6 +211,90 @@
    return RespondNow(Error(kNoCommandError, params->command));
-+}
-+
+ }
+ 
 +ExtensionFunction::ResponseAction RangaPrivateFindFunction::Run() {
 +  auto params = ranga_private::Find::Params::Create(args());
 +  EXTENSION_FUNCTION_VALIDATE(params);
@@ -363,6 +364,10 @@ Procurar na página do Ranga: Ctrl+F, F3, Ctrl+G, o menu e o comando do spotligh
 +  Finish(0, 0);
 +}
 +
++RangaPrivateFindFunction::RangaPrivateFindFunction() = default;
++
++RangaPrivateFindFunction::~RangaPrivateFindFunction() = default;
++
 +void RangaPrivateFindFunction::Finish(int matches, int active) {
 +  if (!observation_.IsObserving()) {
 +    return;
@@ -392,6 +397,8 @@ Procurar na página do Ranga: Ctrl+F, F3, Ctrl+G, o menu e o comando do spotligh
 +    helper->StopFinding(find_in_page::SelectionAction::kKeep);
 +  }
 +  return RespondNow(NoArguments());
- }
- 
++}
++
  ExtensionFunction::ResponseAction RangaPrivateCreateTabFunction::Run() {
+   auto params = ranga_private::CreateTab::Params::Create(args());
+   EXTENSION_FUNCTION_VALIDATE(params);

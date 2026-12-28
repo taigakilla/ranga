@@ -154,7 +154,7 @@ const TESTS = [
     target.close();
     await sleep(1500);
     inSandbox("wtype", "-M", "alt", "-k", "Left", "-m", "alt");
-    const shown = await until(() => run((t) => t.url.includes(`${EXT}/nav.html`), "seta", "document.body.classList.contains('showing') && document.body.dataset.side"), (v) => v === "back", 1500);
+    const shown = await until(() => run((t) => t.url.includes(`${EXT}/nav.html`), "seta", "document.body?.classList.contains('showing') && document.body.dataset.side"), (v) => v === "back", 1500);
     expect(shown === "back", `seta não apareceu (${shown})`);
     const url = await until(async () => (await activeTab()).url, (u) => u.endsWith("&antes"));
     expect(url.endsWith("&antes"), `não voltou: ${url}`);

@@ -11,7 +11,7 @@ Barra recolhida: a página da barra fica acordada (captura visível, sem trava d
  #include "third_party/skia/include/core/SkColor.h"
  #include "ui/actions/actions.h"
  #include "ui/views/controls/webview/webview.h"
-@@ -66,6 +68,11 @@
+@@ -67,6 +69,11 @@
  
      if (coordinator_->extension()->id() == "hncljkmljckjojdjincglklbdihcaeko") {
        host->host_contents()->SetPageBaseBackgroundColor(SK_ColorTRANSPARENT);
@@ -23,7 +23,7 @@ Barra recolhida: a página da barra fica acordada (captura visível, sem trava d
      }
      auto extension_view =
          std::make_unique<ExtensionViewViews>(coordinator_->profile(), host);
-@@ -147,6 +154,7 @@
+@@ -148,6 +155,7 @@
  
    // ExtensionViewViews::Observer:
    void OnViewDestroying() override {
@@ -31,7 +31,7 @@ Barra recolhida: a página da barra fica acordada (captura visível, sem trava d
      scoped_view_observation_.Reset();
      coordinator_->OnViewDestroyed();
    }
-@@ -221,6 +229,7 @@
+@@ -222,6 +230,7 @@
    // the action item) and is reacquired on the destination window in DidInsert.
    bool holds_action_item_reference_ = false;
  
@@ -41,7 +41,7 @@ Barra recolhida: a página da barra fica acordada (captura visível, sem trava d
  
 --- a/chrome/browser/ui/views/frame/browser_view.cc
 +++ b/chrome/browser/ui/views/frame/browser_view.cc
-@@ -180,6 +180,7 @@
+@@ -183,6 +183,7 @@
  #include "chrome/browser/ui/views/frame/multi_contents_view.h"
  #include "chrome/browser/ui/views/frame/ranga_peek_view.h"
  #include "chrome/browser/ui/views/frame/ranga_shortcuts.h"
@@ -49,10 +49,10 @@ Barra recolhida: a página da barra fica acordada (captura visível, sem trava d
  #include "chrome/browser/ui/views/frame/ranga_load_snake.h"
  #include "chrome/browser/ui/views/frame/ranga_spotlight_view.h"
  #include "extensions/browser/event_router.h"
-@@ -3069,6 +3070,9 @@
+@@ -2664,6 +2665,9 @@
    }
  
-   UpdateZenModeState();
+   zen_mode_.OnFullscreenStateChanged();
 +  if (RangaHidesNativeChrome(browser_)) {
 +    RangaSidebarFullscreenChanged(browser_, IsFullscreen());
 +  }

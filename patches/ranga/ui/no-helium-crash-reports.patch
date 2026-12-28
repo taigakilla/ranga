@@ -2,7 +2,7 @@ O Ranga não manda relatório de falha pro servidor do Helium: sem URL de envio 
 
 --- a/chrome/browser/prefs/browser_prefs.cc
 +++ b/chrome/browser/prefs/browser_prefs.cc
-@@ -1536,7 +1536,7 @@
+@@ -1797,7 +1797,7 @@
    BrowserProcessImpl::RegisterPrefs(registry);
    registry->RegisterIntegerPref(
        prefs::kHeliumCrashReportingMode,
@@ -13,7 +13,7 @@ O Ranga não manda relatório de falha pro servidor do Helium: sem URL de envio 
    chrome_for_testing::RegisterPrefs(registry);
 --- a/components/crash/core/app/crash_reporter_client.cc
 +++ b/components/crash/core/app/crash_reporter_client.cc
-@@ -153,11 +153,7 @@
+@@ -155,11 +155,7 @@
    }
  #endif
  

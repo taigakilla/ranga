@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.0 — 24/12/2026
+- **Chromium 159**: o Ranga passa pro Helium 0.23.4 sobre o Chromium 159.0.8154.112, com as correções de segurança do 158 e do 159. Antes estava no Helium 0.21.3 / Chromium 157.
+- **Espaços com os containers do Helium**: cada espaço com sessão própria agora é, por baixo, um container do Helium. Links e pop-ups herdam a conta do espaço, as abas voltam no espaço certo ao reabrir e os dados do espaço saem junto quando ele é apagado. As sessões antigas passam sozinhas pra pasta nova ao abrir o Ranga, sem perder login.
+- **Abrir link no espaço**: botão direito num link → Abrir link no espaço → escolhe o espaço, e a aba nasce nele já com a conta dele.
+- **Aba temporária**: uma aba sem login nenhum, com cookies e dados só dela, que o Ranga apaga depois que ela sai das abas fechadas recentes (até lá, o Ctrl+Shift+T ainda reabre com a sessão). Fica no botão direito do "+ Nova aba", no menu ⋯ e no Abrir link no espaço, e aparece com uma ampulheta na lista de abas.
+- **Streaming continua tocando direto**: o Helium 0.23 passou a pedir permissão antes de usar o Widevine. No Ranga, que já instala o Widevine, HBO Max, Prime Video e Netflix tocam sem perguntar, e ganhou a opção "Conteúdo protegido (DRM)" em Configurações → Privacidade e segurança pra desligar.
+- **Do Helium 0.22 e 0.23**: build otimizado com PGO (navegador mais rápido), uBlock mais rápido, notificações push ligadas por padrão, aviso de Wi-Fi com página de login (hotel, aeroporto), atalhos que seguem o layout do teclado, hibernar abas sem mexer nas protegidas, mais recursos do Google desligados e ruído contra fingerprinting separado por container.
+- **Cor do tema na hora**: a barra, a Nova aba e as outras telas do Ranga abriam por um instante com o azul padrão antes de pegar a cor do tema do Ciel. Agora a última cor fica guardada e a tela já abre com ela.
+
 ## 0.6.2 — 25/11/2026
 - **HBO Max e Prime Video tocando sem o Chrome**: a instalação só copiava o Widevine do Chrome ou da versão anterior. Sem o Chrome (no PC, por exemplo), o Ranga ficava sem DRM, e os streamings mostravam "Sistema DRM não compatível". Agora o `ranga-widevine` baixa o Widevine do servidor de componentes do Google pra `~/.local/share/ranga/WidevineCdm`, conferindo o sha256 e só baixando de novo quando sai versão nova, e a instalação copia ele. Sem internet, fica o da versão anterior.
 - **Ranga independente do Chrome e do Chromium**: o arquivo que liga o Ranga ao app do 1Password era copiado de `~/.config/chromium`. Agora a instalação escreve ele direto quando o 1Password está instalado, e o Widevine também não vem mais do Chrome. Nada da instalação depende de outro navegador.

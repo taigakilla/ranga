@@ -11,7 +11,7 @@ Página da barra lateral do Ranga com base transparente, pra transparência do m
  #include "ui/actions/actions.h"
  #include "ui/views/controls/webview/webview.h"
  #include "ui/views/view.h"
-@@ -61,6 +63,9 @@
+@@ -62,6 +64,9 @@
        return std::make_unique<views::WebView>(/*browser_context=*/nullptr);
      }
  

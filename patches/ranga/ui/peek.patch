@@ -250,7 +250,7 @@ Peek do Ranga: links que uma Fixada abriria numa aba nova em primeiro plano (tar
 +#endif  // CHROME_BROWSER_UI_VIEWS_FRAME_RANGA_PEEK_VIEW_H_
 --- /dev/null
 +++ b/chrome/browser/ui/views/frame/ranga_peek_view.cc
-@@ -0,0 +1,496 @@
+@@ -0,0 +1,508 @@
 +// Copyright 2026 The Ranga Authors
 +// Use of this source code is governed by a BSD-style license that can be
 +// found in the LICENSE file.
@@ -280,24 +280,26 @@ Peek do Ranga: links que uma Fixada abriria numa aba nova em primeiro plano (tar
 +#include "chrome/browser/sessions/session_tab_helper_factory.h"
 +#include "chrome/browser/ssl/https_only_mode_tab_helper.h"
 +#include "chrome/browser/translate/chrome_translate_client.h"
++#include "chrome/browser/ui/autofill/autofill_client_provider.h"
++#include "chrome/browser/ui/autofill/autofill_client_provider_factory.h"
 +#include "chrome/browser/ui/browser_tabstrip.h"
 +#include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 +#include "chrome/browser/ui/find_bar/find_bar_state.h"
 +#include "chrome/browser/ui/navigator/browser_navigator_params.h"
 +#include "chrome/browser/ui/prefs/prefs_tab_helper.h"
-+#include "chrome/browser/ui/tab_helpers.h"
 +#include "chrome/browser/ui/tabs/tab_strip_model.h"
 +#include "chrome/browser/ui/views/frame/browser_view.h"
 +#include "chrome/browser/ui/views/frame/multi_contents_view.h"
 +#include "chrome/browser/ui/views/frame/ranga_spotlight_view.h"
 +#include "chrome/browser/ui/web_modal/browser_window_modal_dialog_delegate.h"
-+#include "components/blocked_content/popup_blocker_tab_helper.h"
 +#include "components/content_settings/browser/page_specific_content_settings.h"
++#include "components/infobars/content/content_infobar_manager.h"
 +#include "components/input/native_web_keyboard_event.h"
 +#include "components/permissions/permission_recovery_success_rate_tracker.h"
 +#include "components/permissions/permission_request_manager.h"
 +#include "components/sessions/content/session_tab_helper.h"
 +#include "components/web_modal/web_contents_modal_dialog_manager.h"
++#include "components/zoom/zoom_controller.h"
 +#include "content/public/browser/favicon_status.h"
 +#include "content/public/browser/file_select_listener.h"
 +#include "content/public/browser/navigation_controller.h"
@@ -384,7 +386,6 @@ Peek do Ranga: links que uma Fixada abriria numa aba nova em primeiro plano (tar
 +  ChromeTranslateClient::CreateForWebContents(contents);
 +  PrefsTabHelper::CreateForWebContents(contents);
 +  HttpsOnlyModeTabHelper::CreateForWebContents(contents);
-+  blocked_content::PopupBlockerTabHelper::CreateForWebContents(contents);
 +}
 +
 +}  // namespace
@@ -430,7 +431,12 @@ Peek do Ranga: links que uma Fixada abriria numa aba nova em primeiro plano (tar
 +  if (replacing) {
 +    Release();
 +  }
-+  TabHelpers::AttachTabHelpers(contents.get());
++  CreateSessionServiceTabHelper(contents.get());
++  zoom::ZoomController::CreateForWebContents(contents.get());
++  infobars::ContentInfoBarManager::CreateForWebContents(contents.get());
++  autofill::AutofillClientProviderFactory::GetForProfile(
++      browser_view_->GetProfile())
++      .CreateClientForWebContents(contents.get());
 +  AttachPeekHelpers(contents.get());
 +  contents->SetDelegate(this);
 +  if (auto* dialogs =
@@ -522,7 +528,7 @@ Peek do Ranga: links que uma Fixada abriria numa aba nova em primeiro plano (tar
 +    const content::OpenURLParams& params,
 +    base::OnceCallback<void(content::NavigationHandle&)>
 +        navigation_handle_callback) {
-+  if (params.disposition == WindowOpenDisposition::CURRENT_TAB) {
++  if (params.disposition == WindowOpenDisposition::kCurrentTab) {
 +    source->GetController().LoadURLWithParams(
 +        content::NavigationController::LoadURLParams(params));
 +    return source;
@@ -539,6 +545,12 @@ Peek do Ranga: links que uma Fixada abriria numa aba nova em primeiro plano (tar
 +    const blink::mojom::WindowFeatures& window_features,
 +    bool user_gesture,
 +    bool* was_blocked) {
++  if (!user_gesture) {
++    if (was_blocked) {
++      *was_blocked = true;
++    }
++    return nullptr;
++  }
 +  return chrome::AddWebContents(browser_view_->browser(), source,
 +                                std::move(new_contents), target_url,
 +                                disposition, window_features,
@@ -692,7 +704,7 @@ Peek do Ranga: links que uma Fixada abriria numa aba nova em primeiro plano (tar
 +      kRangaSidebarExtensionId,
 +      std::make_unique<extensions::Event>(
 +          extensions::events::COMMANDS_ON_COMMAND,
-+          "rangaPrivate.onPeekChanged", std::move(args), profile));
++          "rangaPrivate.onPeekChanged", base::MakeRefCounted<extensions::EventArgs>(std::move(args)), profile));
 +}
 +
 +void RangaPeekView::ChangedSoon() {
@@ -747,22 +759,9 @@ Peek do Ranga: links que uma Fixada abriria numa aba nova em primeiro plano (tar
 +  peek->RequestFocus();
 +  return true;
 +}
---- a/chrome/browser/ui/tab_helpers.h
-+++ b/chrome/browser/ui/tab_helpers.h
-@@ -79,6 +79,10 @@ class TabHelpers {
-   // Link Preview shows a preview of a page, then promote it as a new tab.
-   friend class PreviewTab;
- 
-+  // Ranga's Peek shows a link in a card over the page, then promotes it as a
-+  // new tab.
-+  friend class RangaPeekView;
-+
-   // FYI: Do NOT add any more friends here. The functions above are the ONLY
-   // ones that need to call AttachTabHelpers; if you think you do, re-read the
-   // design document linked above, especially the section "Reusing tab helpers".
 --- a/chrome/browser/ui/browser_web_contents_delegate/BUILD.gn
 +++ b/chrome/browser/ui/browser_web_contents_delegate/BUILD.gn
-@@ -24,6 +24,7 @@ if (!is_android) {
+@@ -24,6 +24,7 @@
        "//chrome/browser/headless",
        "//chrome/browser/picture_in_picture",
        "//chrome/browser/preloading:prefs",
@@ -770,7 +769,7 @@ Peek do Ranga: links que uma Fixada abriria numa aba nova em primeiro plano (tar
        "//chrome/browser/search",
        "//chrome/browser/ui:browser_command_controller",
        "//chrome/browser/ui:browser_commands",
-@@ -43,6 +44,7 @@ if (!is_android) {
+@@ -43,6 +44,7 @@
        "//components/javascript_dialogs",
        "//components/page_load_metrics/browser",
        "//components/printing/browser",
@@ -780,7 +779,7 @@ Peek do Ranga: links que uma Fixada abriria numa aba nova em primeiro plano (tar
      ]
 --- a/chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.cc
 +++ b/chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.cc
-@@ -23,6 +23,7 @@
+@@ -25,6 +25,7 @@
  #include "chrome/browser/picture_in_picture/picture_in_picture_window_manager.h"
  #include "chrome/browser/preloading/preloading_prefs.h"
  #include "chrome/browser/profiles/profile.h"
@@ -796,20 +795,20 @@ Peek do Ranga: links que uma Fixada abriria numa aba nova em primeiro plano (tar
  #include "components/split_tabs/split_tab_id.h"
  #include "components/tabs/public/split_tab_data.h"
  #include "components/tabs/public/tab_interface.h"
-@@ -127,6 +129,12 @@ DEFINE_USER_DATA(BrowserWebContentsDeleg
+@@ -129,6 +131,12 @@
  
  namespace {
  
 +bool RangaOpensInPeek(content::WebContents* source,
 +                      WindowOpenDisposition disposition) {
-+  return source && disposition == WindowOpenDisposition::NEW_FOREGROUND_TAB &&
++  return source && disposition == WindowOpenDisposition::kNewForegroundTab &&
 +         RangaIsPeekTab(sessions::SessionTabHelper::IdForTab(source).id());
 +}
 +
  const extensions::Extension* GetExtensionForOrigin(
      Profile* profile,
      const GURL& security_origin) {
-@@ -542,6 +550,13 @@ content::WebContents* BrowserWebContents
+@@ -616,6 +624,13 @@
                                    std::move(navigation_handle_callback));
    }
  
@@ -820,10 +819,10 @@ Peek do Ranga: links que uma Fixada abriria numa aba nova em primeiro plano (tar
 +    }
 +  }
 +
-   // If the source is already split, navigate the other pane instead of
-   // creating a new tab. Return |source| so that WebContentsImpl::OpenURL()
-   // sees new_contents == this and skips the DidOpenRequestedURL notification,
-@@ -730,6 +745,13 @@ content::WebContents* BrowserWebContents
+   tabs::TabInterface* const source_tab =
+       source ? tabs::TabInterface::MaybeGetFromContents(source) : nullptr;
+   const bool is_already_split =
+@@ -810,6 +825,13 @@
      }
    }
  
@@ -839,7 +838,7 @@ Peek do Ranga: links que uma Fixada abriria numa aba nova em primeiro plano (tar
                                  window_action, user_gesture);
 --- a/chrome/browser/ui/views/frame/ranga_spotlight_view.h
 +++ b/chrome/browser/ui/views/frame/ranga_spotlight_view.h
-@@ -14,6 +14,7 @@ class BrowserWindowInterface;
+@@ -14,6 +14,7 @@
  namespace content {
  class BrowserContext;
  class NavigationEntry;
@@ -847,7 +846,7 @@ Peek do Ranga: links que uma Fixada abriria numa aba nova em primeiro plano (tar
  class WebContents;
  }  // namespace content
  
-@@ -37,6 +38,7 @@ class RangaSpotlightView : public views:
+@@ -37,6 +38,7 @@
  
    void CloseContents(content::WebContents* source) override;
    void TitleWasSet(content::NavigationEntry* entry) override;
@@ -855,7 +854,7 @@ Peek do Ranga: links que uma Fixada abriria numa aba nova em primeiro plano (tar
  
   private:
    std::string page_;
-@@ -47,6 +49,9 @@ class RangaSpotlightView : public views:
+@@ -47,6 +49,9 @@
  RangaSpotlightView* RangaOverlayFor(BrowserView* browser_view,
                                      std::string_view page);
  
@@ -878,7 +877,7 @@ Peek do Ranga: links que uma Fixada abriria numa aba nova em primeiro plano (tar
  #include "content/public/browser/web_contents.h"
  #include "third_party/skia/include/core/SkColor.h"
  #include "ui/base/metadata/metadata_impl_macros.h"
-@@ -69,29 +72,54 @@ void RangaSpotlightView::CloseContents(c
+@@ -69,29 +72,54 @@
    Hide();
  }
  
@@ -938,7 +937,7 @@ Peek do Ranga: links que uma Fixada abriria numa aba nova em primeiro plano (tar
                if (views::WebView* contents = view->GetActiveContentsWebView()) {
                  contents->RequestFocus();
                }
-@@ -134,8 +162,12 @@ bool RangaShowFind(BrowserWindowInterfac
+@@ -134,8 +162,12 @@
      return false;
    }
    BrowserView* browser_view = BrowserView::GetBrowserViewForBrowser(browser);
@@ -954,7 +953,7 @@ Peek do Ranga: links que uma Fixada abriria numa aba nova em primeiro plano (tar
    }
 --- a/chrome/browser/ui/views/frame/browser_view.cc
 +++ b/chrome/browser/ui/views/frame/browser_view.cc
-@@ -178,6 +178,7 @@
+@@ -180,6 +180,7 @@
  #include "chrome/browser/ui/views/frame/layout/browser_view_layout_delegate_impl.h"
  #include "chrome/browser/ui/views/frame/main_background_region_view.h"
  #include "chrome/browser/ui/views/frame/multi_contents_view.h"
@@ -962,7 +961,7 @@ Peek do Ranga: links que uma Fixada abriria numa aba nova em primeiro plano (tar
  #include "chrome/browser/ui/views/frame/ranga_shortcuts.h"
  #include "chrome/browser/ui/views/frame/ranga_spotlight_view.h"
  #include "extensions/browser/event_router.h"
-@@ -2371,6 +2372,7 @@ void BrowserView::Show() {
+@@ -1913,6 +1914,7 @@
  
    if (RangaHidesNativeChrome(browser_)) {
      RangaOverlayFor(this, "switcher.html")->Preload();
@@ -972,7 +971,7 @@ Peek do Ranga: links que uma Fixada abriria numa aba nova em primeiro plano (tar
        if (auto* shadow = views::AsViewClass<ShadowFrameView>(child)) {
 --- a/chrome/common/extensions/api/ranga_private.idl
 +++ b/chrome/common/extensions/api/ranga_private.idl
-@@ -57,6 +57,24 @@ namespace rangaPrivate {
+@@ -57,6 +57,24 @@
      boolean isDefault;
    };
  
@@ -997,7 +996,7 @@ Peek do Ranga: links que uma Fixada abriria numa aba nova em primeiro plano (tar
    callback ExtensionActionsCallback = void(ExtensionAction[] actions);
    callback SearchEnginesCallback = void(SearchEngine[] engines);
    callback FindCallback = void(FindResult result);
-@@ -65,6 +83,7 @@ namespace rangaPrivate {
+@@ -65,6 +83,7 @@
    callback CommandsCallback = void(DOMString[] commands);
    callback CrashedSessionCallback = void(boolean offered);
    callback RejectedCallback = void(DOMString[] rejected);
@@ -1005,7 +1004,7 @@ Peek do Ranga: links que uma Fixada abriria numa aba nova em primeiro plano (tar
    callback DoneCallback = void();
  
    interface Functions {
-@@ -160,6 +179,28 @@ namespace rangaPrivate {
+@@ -160,6 +179,28 @@
      static void clearContainer(
          DOMString container,
          optional DoneCallback callback);
@@ -1034,7 +1033,7 @@ Peek do Ranga: links que uma Fixada abriria numa aba nova em primeiro plano (tar
    };
  
    interface Events {
-@@ -168,5 +209,13 @@ namespace rangaPrivate {
+@@ -168,5 +209,13 @@
  
      // The window's sidebar mode changed (see setSidebarMode()).
      static void onSidebarModeChanged(DOMString mode, long windowId);
@@ -1050,7 +1049,7 @@ Peek do Ranga: links que uma Fixada abriria numa aba nova em primeiro plano (tar
  };
 --- a/chrome/browser/extensions/api/ranga_private/BUILD.gn
 +++ b/chrome/browser/extensions/api/ranga_private/BUILD.gn
-@@ -15,6 +15,7 @@ source_set("ranga_private") {
+@@ -15,6 +15,7 @@
      "//chrome/app:command_ids",
      "//chrome/browser/extensions",
      "//chrome/browser/profiles",
@@ -1060,7 +1059,7 @@ Peek do Ranga: links que uma Fixada abriria numa aba nova em primeiro plano (tar
      "//chrome/browser/ui/extensions",
 --- a/chrome/browser/extensions/api/ranga_private/ranga_private_api.h
 +++ b/chrome/browser/extensions/api/ranga_private/ranga_private_api.h
-@@ -163,6 +163,51 @@ class RangaPrivateClearContainerFunction
+@@ -163,6 +163,51 @@
    int pending_ = 0;
  };
  
@@ -1146,7 +1145,7 @@ Peek do Ranga: links que uma Fixada abriria numa aba nova em primeiro plano (tar
  #include "ui/gfx/codec/png_codec.h"
  #include "ui/gfx/geometry/rect_conversions.h"
  #include "ui/gfx/geometry/rect_f.h"
-@@ -66,6 +71,7 @@ constexpr char kNoActionError[] = "No ex
+@@ -66,6 +71,7 @@
  constexpr char kNoCommandError[] = "Unknown or disabled command *.";
  constexpr char kBadUrlError[] = "Invalid url *.";
  constexpr char kNoContainerError[] = "Only a container can be cleared.";
@@ -1154,7 +1153,7 @@ Peek do Ranga: links que uma Fixada abriria numa aba nova em primeiro plano (tar
  
  struct Command {
    const char* name;
-@@ -99,6 +105,9 @@ BrowserWindowInterface* BrowserForWindow
+@@ -99,6 +105,9 @@
  }
  
  content::WebContents* ActiveContents(BrowserWindowInterface* browser) {
@@ -1164,7 +1163,7 @@ Peek do Ranga: links que uma Fixada abriria numa aba nova em primeiro plano (tar
    tabs::TabInterface* tab = TabListInterface::From(browser)->GetActiveTab();
    return tab ? tab->GetContents() : nullptr;
  }
-@@ -533,4 +542,89 @@ void RangaPrivateClearContainerFunction:
+@@ -533,4 +542,89 @@
    }
  }
  
@@ -1191,7 +1190,7 @@ Peek do Ranga: links que uma Fixada abriria numa aba nova em primeiro plano (tar
 +    return RespondNow(Error(kBadUrlError, params->url));
 +  }
 +  content::OpenURLParams open(url, content::Referrer(),
-+                              WindowOpenDisposition::NEW_FOREGROUND_TAB,
++                              WindowOpenDisposition::kNewForegroundTab,
 +                              ui::PAGE_TRANSITION_LINK,
 +                              /*is_renderer_initiated=*/false);
 +  if (!RangaOpenPeek(browser, ActiveContents(browser), &open, nullptr)) {
@@ -1256,7 +1255,7 @@ Peek do Ranga: links que uma Fixada abriria numa aba nova em primeiro plano (tar
  }  // namespace extensions
 --- a/chrome/browser/renderer_context_menu/render_view_context_menu.cc
 +++ b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
-@@ -242,6 +242,7 @@
+@@ -246,6 +246,7 @@
  #include "content/public/browser/navigation_entry.h"
  #include "content/public/browser/page.h"
  #include "content/public/browser/picture_in_picture_window_controller.h"
@@ -1264,7 +1263,7 @@ Peek do Ranga: links que uma Fixada abriria numa aba nova em primeiro plano (tar
  #include "content/public/browser/render_frame_host.h"
  #include "content/public/browser/render_process_host.h"
  #include "content/public/browser/render_view_host.h"
-@@ -4115,6 +4116,11 @@ void RenderViewContextMenu::ExecuteComma
+@@ -4269,6 +4270,11 @@
      }
  
      case IDC_RELOAD:
@@ -1273,10 +1272,10 @@ Peek do Ranga: links que uma Fixada abriria numa aba nova em primeiro plano (tar
 +            content::ReloadType::NORMAL, true);
 +        break;
 +      }
-       chrome::Reload(GetBrowser(), WindowOpenDisposition::CURRENT_TAB);
+       chrome::Reload(GetBrowser(),
+                      ui::mojom::WindowOpenDisposition::kCurrentTab);
        break;
- 
-@@ -4484,7 +4490,8 @@ bool RenderViewContextMenu::ShouldOpenTe
+@@ -4639,7 +4645,8 @@
  bool RenderViewContextMenu::IsReloadEnabled() const {
    CoreTabHelper* core_tab_helper =
        CoreTabHelper::FromWebContents(embedder_web_contents_);
@@ -1288,16 +1287,16 @@ Peek do Ranga: links que uma Fixada abriria numa aba nova em primeiro plano (tar
  bool RenderViewContextMenu::IsViewSourceEnabled() const {
 --- a/chrome/browser/ui/views/frame/BUILD.gn
 +++ b/chrome/browser/ui/views/frame/BUILD.gn
-@@ -769,6 +769,8 @@ source_set("browser_view_header") {
- source_set("browser_view") {
+@@ -762,6 +762,8 @@
    sources = [
+     "../helium/zen_mode_controller.cc",
      "browser_view.cc",
 +    "ranga_peek_view.cc",
 +    "ranga_peek_view.h",
      "ranga_sidebar_mode.cc",
      "ranga_sidebar_mode.h",
      "ranga_shortcuts.cc",
-@@ -832,6 +834,7 @@ source_set("browser_view") {
+@@ -823,6 +825,7 @@
      "//chrome/browser/profiles:profile",
      "//chrome/browser/profiles:profile_manager",
      "//chrome/browser/profiles:profile_util",

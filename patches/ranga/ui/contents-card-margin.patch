@@ -10,7 +10,7 @@ Página como cartão: respiro de 8 px no topo, à direita e embaixo, e cantos de
  #include "base/i18n/rtl.h"
  #include "base/numerics/safe_conversions.h"
  #include "base/trace_event/common/trace_event_common.h"
-@@ -1496,11 +1497,16 @@ BrowserViewTabbedLayoutImpl::CalculatePr
+@@ -1512,11 +1513,16 @@
      content_right =
          std::min(content_right, browser_params.visual_client_area.right());
    }
@@ -30,8 +30,8 @@ Página como cartão: respiro de 8 px no topo, à direita e embaixo, e cantos de
 +      layout.AddChild(views().multi_contents_view, ranga_contents_bounds);
  
    // Maybe expand and clip the web contents to avoid issues during animation.
-   if (features::UseSidePanelFlyoverAnimation()) {
-@@ -1852,6 +1858,11 @@ void BrowserViewTabbedLayoutImpl::DoPost
+   if (browser_animations::GetPanelAnimationType() ==
+@@ -1868,6 +1874,11 @@
      }
      views().multi_contents_view->SetBackgroundRadii(content_corners);
    }

@@ -2,7 +2,7 @@ Sem a tela "Quem está usando o Ranga?" ao abrir: com mais de um perfil, o Ranga
 
 --- a/chrome/browser/profiles/profiles_state.cc
 +++ b/chrome/browser/profiles/profiles_state.cc
-@@ -83,7 +83,7 @@
+@@ -117,7 +117,7 @@
    registry->RegisterBooleanPref(prefs::kBrowserAddPersonEnabled, true);
    registry->RegisterBooleanPref(prefs::kForceBrowserSignin, false);
    registry->RegisterBooleanPref(prefs::kBrowserShowProfilePickerOnStartup,

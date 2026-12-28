@@ -2,7 +2,7 @@ Sombra suave sob o cartão da página, no vão de 8px em volta dele (ShadowFrame
 
 --- a/chrome/browser/ui/views/frame/browser_view.cc
 +++ b/chrome/browser/ui/views/frame/browser_view.cc
-@@ -184,6 +184,7 @@
+@@ -187,6 +187,7 @@
  #include "chrome/browser/ui/views/frame/multi_contents_view_drop_target_controller.h"
  #include "chrome/browser/ui/views/frame/safe_invoke/safe_invoke.h"
  #include "chrome/browser/ui/views/frame/scrim_view.h"
@@ -10,7 +10,7 @@ Sombra suave sob o cartão da página, no vão de 8px em volta dele (ShadowFrame
  #include "chrome/browser/ui/views/frame/shadow_overlay_view.h"
  #include "chrome/browser/ui/views/frame/tab_modal_dialog_host.h"
  #include "chrome/browser/ui/views/frame/tab_strip_region_view.h"
-@@ -1073,6 +1074,16 @@
+@@ -1083,6 +1084,16 @@
    auto multi_contents_view = std::make_unique<MultiContentsView>(
        this, std::make_unique<MultiContentsViewDelegateImpl>(*browser_));
    multi_contents_view_ = AddChildView(std::move(multi_contents_view));
@@ -27,7 +27,7 @@ Sombra suave sob o cartão da página, no vão de 8px em volta dele (ShadowFrame
  
    set_contents_view(multi_contents_view_);
  
-@@ -2359,6 +2370,12 @@
+@@ -1901,6 +1912,12 @@
  
    if (RangaHidesNativeChrome(browser_)) {
      RangaOverlayFor(this, "switcher.html")->Preload();
@@ -42,7 +42,7 @@ Sombra suave sob o cartão da página, no vão de 8px em volta dele (ShadowFrame
    // The fullscreen transition clears out focus, but there are some cases (for
 --- a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
 +++ b/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
-@@ -1435,6 +1435,12 @@
+@@ -1529,6 +1529,12 @@
    }
    auto& contents_layout =
        layout.AddChild(views().multi_contents_view, ranga_contents_bounds);
@@ -54,4 +54,4 @@ Sombra suave sob o cartão da página, no vão de 8px em volta dele (ShadowFrame
 +  }
  
    // Maybe expand and clip the web contents to avoid issues during animation.
-   if (features::UseSidePanelFlyoverAnimation()) {
+   if (browser_animations::GetPanelAnimationType() ==

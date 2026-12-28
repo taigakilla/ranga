@@ -1,4 +1,4 @@
-Containers: abas com cookies, logins e dados de sites próprios (uma partição de armazenamento fixa por aba, em <perfil>/Storage/ext/ranga-container/), abertas pela barra lateral (rangaPrivate.createTab). Links, pop-ups e janelas abertos por uma aba de container herdam o container, e a coleta de partições não apaga essas pastas. Ideia e pontos de hook do patch 0034 do Flecha (MIT).
+Containers dos espaços: cada espaço tem cookies, logins e dados de sites próprios numa partição de container do Helium (<perfil>/Storage/ext/containers/), aberta pela barra lateral (rangaPrivate.createTab). Herança do container por links e pop-ups, sessões e limpeza ficam com os containers do Helium; aqui só a API da barra e a proteção da pasta contra a coleta de partições.
 
 --- a/chrome/common/extensions/api/ranga_private.idl
 +++ b/chrome/common/extensions/api/ranga_private.idl
@@ -267,7 +267,7 @@ Containers: abas com cookies, logins e dados de sites próprios (uma partição 
 +#include "content/public/browser/web_contents.h"
 +#include "url/gurl.h"
 +
-+inline constexpr char kRangaContainerPartitionDomain[] = "ranga-container";
++inline constexpr char kRangaContainerPartitionDomain[] = "containers";
 +
 +inline content::StoragePartitionConfig RangaContainerPartition(
 +    content::BrowserContext* context,
@@ -319,48 +319,6 @@ Containers: abas com cookies, logins e dados de sites próprios (uma partição 
 +}
 +
 +#endif  // CHROME_BROWSER_RANGA_RANGA_CONTAINERS_H_
---- a/chrome/browser/ui/navigator/browser_navigator.cc
-+++ b/chrome/browser/ui/navigator/browser_navigator.cc
-@@ -24,6 +24,7 @@
- #include "chrome/browser/browser_about_handler.h"
- #include "chrome/browser/picture_in_picture/picture_in_picture_window_manager.h"
- #include "chrome/browser/platform_util.h"
-+#include "chrome/browser/ranga/ranga_containers.h"
- #include "chrome/browser/prefs/incognito_mode_prefs.h"
- #include "chrome/browser/profiles/profile.h"
- #include "chrome/browser/renderer_host/chrome_navigation_ui_data.h"
-@@ -573,6 +574,19 @@
-       params.opener ? params.opener->GetSiteInstance()
-                     : tab_util::GetSiteInstanceForNewTab(
-                           params.browser->GetProfile(), url);
-+  if (!params.opener && params.initiator_frame_token) {
-+    content::RenderFrameHost* initiator =
-+        content::RenderFrameHost::FromFrameToken(
-+            content::GlobalRenderFrameHostToken(
-+                params.initiator_process_id, *params.initiator_frame_token));
-+    if (scoped_refptr<content::SiteInstance> container =
-+            RangaContainerSiteInstanceFor(
-+                initiator ? content::WebContents::FromRenderFrameHost(initiator)
-+                          : nullptr,
-+                url)) {
-+      initial_site_instance_for_new_contents = std::move(container);
-+    }
-+  }
- 
-   WebContents::CreateParams create_params(
-       params.browser->GetProfile(), initial_site_instance_for_new_contents);
---- a/content/browser/web_contents/web_contents_impl.cc
-+++ b/content/browser/web_contents/web_contents_impl.cc
-@@ -5779,6 +5779,9 @@
-       // as long as they preserve the guest's StoragePartition.
-       site_instance =
-           SiteInstance::CreateForGuest(GetBrowserContext(), partition_config);
-+    } else if (source_site_instance->IsFixedStoragePartition()) {
-+      site_instance = SiteInstance::CreateForFixedStoragePartition(
-+          GetBrowserContext(), params.target_url, partition_config);
-     } else {
-       site_instance = SiteInstance::Create(GetBrowserContext());
-     }
 --- a/chrome/browser/web_applications/commands/garbage_collect_storage_partitions_command.cc
 +++ b/chrome/browser/web_applications/commands/garbage_collect_storage_partitions_command.cc
 @@ -15,6 +15,7 @@

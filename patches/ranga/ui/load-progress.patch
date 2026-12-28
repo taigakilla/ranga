@@ -2,7 +2,7 @@ Cobrinha de carregamento: um traço brilhante na cor do tema corre pela borda ar
 
 --- a/chrome/browser/ui/views/frame/browser_view.cc
 +++ b/chrome/browser/ui/views/frame/browser_view.cc
-@@ -181,6 +181,7 @@
+@@ -183,6 +183,7 @@
  #include "chrome/browser/ui/views/frame/multi_contents_view.h"
  #include "chrome/browser/ui/views/frame/ranga_peek_view.h"
  #include "chrome/browser/ui/views/frame/ranga_shortcuts.h"
@@ -10,7 +10,7 @@ Cobrinha de carregamento: um traço brilhante na cor do tema corre pela borda ar
  #include "chrome/browser/ui/views/frame/ranga_spotlight_view.h"
  #include "extensions/browser/event_router.h"
  #include "extensions/browser/extension_event_histogram_value.h"
-@@ -1086,6 +1087,8 @@ BrowserView::BrowserView(BrowserWindowIn
+@@ -1096,6 +1097,8 @@
                                                         .dark_key = 0.20,
                                                         .dark_ambient = 0.40}),
                     GetIndexOf(multi_contents_view_).value());
@@ -19,7 +19,7 @@ Cobrinha de carregamento: um traço brilhante na cor do tema corre pela borda ar
    }
  
    set_contents_view(multi_contents_view_);
-@@ -1506,6 +1509,15 @@ bool RangaHidesNativeChrome(const Browse
+@@ -1525,6 +1528,15 @@
           browser->GetType() == BrowserWindowInterface::Type::TYPE_NORMAL;
  }
  
@@ -35,7 +35,7 @@ Cobrinha de carregamento: um traço brilhante na cor do tema corre pela borda ar
  void ShowRangaSpotlight(BrowserView* browser_view, bool new_tab) {
    RangaShowSpotlight(browser_view->browser(), new_tab ? "new" : "current");
  }
-@@ -2713,6 +2725,9 @@ void BrowserView::OnActiveTabChanged(con
+@@ -2271,6 +2283,9 @@
    }
  
    WebContentsObserver::Observe(new_contents);
@@ -45,7 +45,7 @@ Cobrinha de carregamento: um traço brilhante na cor do tema corre pela borda ar
  
    // If |contents_web_view| already has the correct WebContents, we can save
    // some work.  This also prevents extra events from being reported by the
-@@ -5688,6 +5703,9 @@ void BrowserView::Layout(PassKey) {
+@@ -5328,6 +5343,9 @@
    }
  
    LayoutSuperclass<views::View>(this);
@@ -365,9 +365,9 @@ Cobrinha de carregamento: um traço brilhante na cor do tema corre pela borda ar
 +END_METADATA
 --- a/chrome/browser/ui/views/frame/BUILD.gn
 +++ b/chrome/browser/ui/views/frame/BUILD.gn
-@@ -769,6 +769,8 @@ source_set("browser_view_header") {
- source_set("browser_view") {
+@@ -762,6 +762,8 @@
    sources = [
+     "../helium/zen_mode_controller.cc",
      "browser_view.cc",
 +    "ranga_load_snake.cc",
 +    "ranga_load_snake.h",

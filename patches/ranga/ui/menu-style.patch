@@ -30,13 +30,14 @@ Menus nativos (o da página, links, campos, listas) com a cara do menu do Ranga:
  }  // namespace views
 --- a/ui/views/controls/menu/menu_item_view.cc
 +++ b/ui/views/controls/menu/menu_item_view.cc
-@@ -1431,6 +1431,9 @@
-       item_bounds.Inset(gfx::Insets::TLBR(
-           menu_item_background_->top_padding, horizontal_margin,
-           menu_item_background_->bottom_padding, horizontal_margin));
-+    } else {
+@@ -1487,6 +1487,10 @@
+   } else if (paint_as_selected) {
+     gfx::Rect item_bounds = GetLocalBounds();
+     item_bounds.Inset(GetHighlightInsets());
++    if (!menu_item_background_.has_value()) {
 +      item_bounds.Inset(
 +          gfx::Insets::VH(0, config.item_highlight_horizontal_inset));
-     }
++    }
      if (type_ == Type::kActionableSubMenu) {
        if (submenu_area_of_actionable_submenu_selected_) {
+         item_bounds = GetSubmenuAreaOfActionableSubmenu();

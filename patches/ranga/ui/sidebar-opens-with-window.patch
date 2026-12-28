@@ -13,7 +13,7 @@ A barra lateral do Ranga abre sozinha em toda janela normal.
  #include "base/memory/raw_ptr.h"
  #include "base/scoped_observation.h"
  #include "chrome/browser/extensions/extension_view_host.h"
-@@ -80,7 +84,27 @@
+@@ -81,7 +85,27 @@
      }
    }
  
@@ -42,7 +42,7 @@ A barra lateral do Ranga abre sozinha em toda janela normal.
  
    void OnEntryDeregistered() override { ReleaseActionItemReference(); }
  
-@@ -193,6 +217,8 @@
+@@ -194,6 +218,8 @@
  
    base::ScopedObservation<ExtensionViewViews, ExtensionViewViews::Observer>
        scoped_view_observation_{this};

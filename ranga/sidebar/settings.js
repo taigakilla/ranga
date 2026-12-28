@@ -11,7 +11,7 @@ import "./settings-sync.js";
 
 const themeStyle = document.getElementById("ranga-theme");
 let settings = loadSettings((await chrome.storage.local.get("settings")).settings);
-let themeCss = "";
+let themeCss = themeStyle.textContent;
 
 function paint() {
   for (const input of document.querySelectorAll("input[type=checkbox][data-key]")) input.checked = settings[input.dataset.key];

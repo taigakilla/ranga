@@ -25,8 +25,13 @@ export function setupContainers({ windowId }) {
     return members.get(tabId) ?? "";
   }
 
-  function open({ url, container, index, active = true, pinned = false }) {
+  function isTemporary(tabId) {
+    return sessionOfTab(tabId).startsWith("t-");
+  }
+
+  function open({ url, container = "", temporary = false, index, active = true, pinned = false }) {
     const options = { windowId: windowId(), container, active, pinned };
+    if (temporary) options.temporary = true;
     if (url) options.url = url;
     if (index !== undefined) options.index = index;
     return call("createTab", options);
@@ -38,5 +43,5 @@ export function setupContainers({ windowId }) {
     return id;
   }
 
-  return { available, load, of, sessionOfTab, list: () => list, open, reopen };
+  return { available, load, of, sessionOfTab, isTemporary, list: () => list, open, reopen };
 }

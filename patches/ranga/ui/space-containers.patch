@@ -1,0 +1,240 @@
+Espaço = container do Helium: a barra registra cada espaço com container na lista de containers do Helium (helium.containers.list), o que mantém os dados dos espaços longe da limpeza de containers órfãos e põe os espaços no menu "Abrir link no espaço". Os controles de container vêm ligados (helium.containers.enabled), pro item aparecer no menu dos links. "Sem container" leva o nome do primeiro espaço e o item de gerenciar containers sai, porque quem gerencia os espaços é a barra. createTab ganha a aba temporária (container temporário do Helium). Ao abrir o perfil, as partições antigas dos espaços (Storage/ext/ranga-container) passam para a pasta dos containers do Helium (Storage/ext/containers), mantendo cookies e logins.
+
+--- a/chrome/browser/ranga/ranga_containers.h
++++ b/chrome/browser/ranga/ranga_containers.h
+@@ -9,7 +9,9 @@
+ #include <memory>
+ #include <string>
+ 
++#include "base/files/file_enumerator.h"
+ #include "base/files/file_path.h"
++#include "base/files/file_util.h"
+ #include "base/memory/scoped_refptr.h"
+ #include "base/no_destructor.h"
+ #include "base/supports_user_data.h"
+@@ -29,6 +31,11 @@
+   return *container;
+ }
+ 
++inline std::string& RangaDefaultSpaceName() {
++  static base::NoDestructor<std::string> name;
++  return *name;
++}
++
+ inline std::map<int32_t, std::string>& RangaWindowContainers() {
+   static base::NoDestructor<std::map<int32_t, std::string>> containers;
+   return *containers;
+@@ -109,4 +116,27 @@
+       .AppendASCII(kRangaContainerPartitionDomain);
+ }
+ 
++inline void RangaMigrateContainerPartitions(const base::FilePath& profile) {
++  const base::FilePath ext = profile.Append(FILE_PATH_LITERAL("Storage"))
++                                 .Append(FILE_PATH_LITERAL("ext"));
++  const base::FilePath old_partitions = ext.AppendASCII("ranga-container");
++  if (!base::DirectoryExists(old_partitions)) {
++    return;
++  }
++  const base::FilePath partitions = profile.Append(RangaContainerPartitionsPath());
++  if (!base::PathExists(partitions)) {
++    base::Move(old_partitions, partitions);
++    return;
++  }
++  base::FileEnumerator children(old_partitions, /*recursive=*/false,
++                                base::FileEnumerator::DIRECTORIES);
++  for (base::FilePath child = children.Next(); !child.empty();
++       child = children.Next()) {
++    const base::FilePath target = partitions.Append(child.BaseName());
++    if (!base::PathExists(target)) {
++      base::Move(child, target);
++    }
++  }
++}
++
+ #endif  // CHROME_BROWSER_RANGA_RANGA_CONTAINERS_H_
+--- a/chrome/browser/profiles/profile_impl.cc
++++ b/chrome/browser/profiles/profile_impl.cc
+@@ -92,6 +92,7 @@
+ #include "chrome/browser/profiles/profiles_state.h"
+ #include "chrome/browser/push_messaging/push_messaging_service_factory.h"
+ #include "chrome/browser/push_messaging/push_messaging_service_impl.h"
++#include "chrome/browser/ranga/ranga_containers.h"
+ #include "chrome/browser/reader_mode/profile_utils.h"
+ #include "chrome/browser/reading_list/reading_list_model_factory.h"
+ #include "chrome/browser/reduce_accept_language/reduce_accept_language_factory.h"
+@@ -372,6 +373,10 @@
+       base::ThreadPool::CreateSequencedTaskRunner(
+           {base::TaskShutdownBehavior::BLOCK_SHUTDOWN, base::MayBlock()});
+   base::Time creation_time = base::Time::Now();
++  {
++    ScopedAllowBlockingForProfile allow_io_to_move_containers;
++    RangaMigrateContainerPartitions(path);
++  }
+   switch (create_mode) {
+     case CreateMode::kAsynchronous:
+       CHECK(delegate, base::NotFatalUntil::M162);
+--- a/brave/components/containers/core/browser/prefs_registration.cc
++++ b/brave/components/containers/core/browser/prefs_registration.cc
+@@ -15,21 +15,9 @@
+ 
+ namespace containers {
+ 
+-namespace {
+-
+-bool GetContainersEnabledPrefDefault(version_info::Channel channel) {
+-  // Containers are opt-in from their settings page.
+-  const bool enabled_by_default = false;
+-  return base::GetFieldTrialParamByFeatureAsBool(
+-      features::kContainers, "enabled_by_default", enabled_by_default);
+-}
+-
+-}  // namespace
+-
+ void RegisterProfilePrefs(user_prefs::PrefRegistrySyncable* registry,
+                           version_info::Channel channel) {
+-  registry->RegisterBooleanPref(prefs::kContainersEnabled,
+-                                GetContainersEnabledPrefDefault(channel));
++  registry->RegisterBooleanPref(prefs::kContainersEnabled, true);
+   registry->RegisterListPref(
+       prefs::kContainersList,
+       ConvertContainersToListValue(CreateDefaultContainersList()),
+--- a/brave/browser/ui/containers/containers_menu_model.cc
++++ b/brave/browser/ui/containers/containers_menu_model.cc
+@@ -14,6 +14,7 @@
+ #include "chrome/browser/ui/chrome_pages.h"
+ #include "chrome/common/webui_url_constants.h"
+ #include "chrome/grit/generated_resources.h"
++#include "chrome/browser/ranga/ranga_containers.h"
+ 
+ #if BUILDFLAG(IS_MAC)
+ #include "ui/gfx/image/image_skia.h"
+@@ -58,8 +59,13 @@
+   }
+ 
+   // 1. Add an item to indicate "No container" state.
+-  AddCheckItemWithStringId(IDC_OPEN_IN_CONTAINER_NO_CONTAINER,
+-                           IDS_CXMENU_NO_CONTAINER);
++  if (RangaDefaultSpaceName().empty()) {
++    AddCheckItemWithStringId(IDC_OPEN_IN_CONTAINER_NO_CONTAINER,
++                             IDS_CXMENU_NO_CONTAINER);
++  } else {
++    AddCheckItem(IDC_OPEN_IN_CONTAINER_NO_CONTAINER,
++                 base::UTF8ToUTF16(RangaDefaultSpaceName()));
++  }
+ 
+   // 2. Add items for each container.
+   int index = 0;
+@@ -88,9 +94,6 @@
+   // 4. Add an item to create a new temporary container.
+   AddItemWithStringId(IDC_NEW_TEMPORARY_CONTAINER,
+                       IDS_CXMENU_NEW_TEMPORARY_CONTAINER);
+-  // 5. Add an item to open settings page.
+-  AddItemWithStringId(IDC_OPEN_CONTAINERS_SETTING,
+-                      IDS_CXMENU_OPEN_CONTAINERS_SETTINGS);
+ }
+ 
+ void ContainersMenuModel::ExecuteCommand(int command_id, int event_flags) {
+--- a/chrome/common/extensions/api/ranga_private.idl
++++ b/chrome/common/extensions/api/ranga_private.idl
+@@ -28,6 +28,9 @@
+     // The container: its cookies, logins and site data are its own. "" is
+     // the profile's own storage.
+     DOMString container;
++    // Opens the tab in a new temporary container instead: its data goes away
++    // when the tab closes.
++    boolean? temporary;
+     // The page (default: the new tab page).
+     DOMString? url;
+     long? index;
+@@ -54,6 +57,8 @@
+     DOMString container;
+     TabSpace[] tabs;
+     SpaceName[] spaces;
++    // The name of the space without a container, for the browser's menus.
++    DOMString? defaultName;
+   };
+ 
+   dictionary TabContainer {
+--- a/chrome/browser/extensions/api/ranga_private/BUILD.gn
++++ b/chrome/browser/extensions/api/ranga_private/BUILD.gn
+@@ -12,6 +12,9 @@
+ 
+   deps = [
+     "//base",
++    "//brave/browser/containers",
++    "//brave/components/containers/core/browser",
++    "//brave/components/containers/core/mojom",
+     "//net/traffic_annotation",
+     "//chrome/app:command_ids",
+     "//chrome/browser/autocomplete",
+--- a/chrome/browser/extensions/api/ranga_private/ranga_private_api.cc
++++ b/chrome/browser/extensions/api/ranga_private/ranga_private_api.cc
+@@ -24,6 +24,12 @@
+ #include "base/strings/string_util.h"
+ #include "base/strings/utf_string_conversions.h"
+ #include "base/task/thread_pool.h"
++#include "brave/browser/containers/containers_service_factory.h"
++#include "brave/components/containers/core/browser/containers_service.h"
++#include "brave/components/containers/core/browser/default_containers_list.h"
++#include "brave/components/containers/core/browser/pref_names.h"
++#include "brave/components/containers/core/browser/prefs.h"
++#include "brave/components/containers/core/mojom/containers.mojom.h"
+ #include "chrome/app/chrome_command_ids.h"
+ #include "chrome/browser/autocomplete/autocomplete_classifier_factory.h"
+ #include "chrome/browser/extensions/extension_tab_util.h"
+@@ -119,6 +125,8 @@
+ constexpr char kBadUrlError[] = "Invalid url *.";
+ constexpr char kBadInputError[] = "Nowhere to go for *.";
+ constexpr char kNoContainerError[] = "Only a container can be cleared.";
++constexpr char kNoTemporaryContainerError[] =
++    "Temporary containers are not available.";
+ constexpr char kNoPageInfoError[] = "The active tab has no site information.";
+ constexpr char kNoPeekError[] = "The window has no Peek.";
+ constexpr size_t kMaxHistoryEntries = 12;
+@@ -853,12 +861,22 @@
+     }
+   }
+   content::BrowserContext* context = browser->GetProfile();
++  std::string container = options.container;
++  if (options.temporary.value_or(false)) {
++    containers::ContainersService* service =
++        ContainersServiceFactory::GetForProfile(
++            browser->GetProfile());
++    if (!service) {
++      return RespondNow(Error(kNoTemporaryContainerError));
++    }
++    container = service->CreateAndPersistTemporaryContainer()->id;
++  }
+   scoped_refptr<content::SiteInstance> site_instance =
+-      options.container.empty()
++      container.empty()
+           ? content::SiteInstance::CreateForURL(context, url)
+           : content::SiteInstance::CreateForFixedStoragePartition(
+                 context, url,
+-                RangaContainerPartition(context, options.container));
++                RangaContainerPartition(context, container));
+   const bool active = options.active.value_or(true);
+   content::WebContents::CreateParams create_params(context,
+                                                     std::move(site_instance));
+@@ -941,6 +959,21 @@
+     names[space.container] = space.name;
+   }
+   Profile* profile = browser->GetProfile();
++  RangaDefaultSpaceName() = state.default_name.value_or(std::string());
++  if (!profile->IsOffTheRecord()) {
++    std::vector<containers::mojom::ContainerPtr> spaces;
++    for (const ranga_private::SpaceName& space : state.spaces) {
++      spaces.push_back(containers::mojom::Container::New(
++          space.container, space.name, containers::mojom::Icon::kDefault,
++          containers::kContainerBackgroundColors
++              [spaces.size() % containers::kContainerBackgroundColors.size()]));
++    }
++    PrefService* prefs = profile->GetPrefs();
++    if (containers::ConvertContainersToListValue(spaces) !=
++        prefs->GetList(containers::prefs::kContainersList)) {
++      containers::SetContainersToPrefs(spaces, *prefs);
++    }
++  }
+   static base::NoDestructor<
+       std::map<base::FilePath, std::map<std::string, std::string>>>
+       known;

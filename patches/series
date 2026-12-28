@@ -72,3 +72,5 @@ ranga/ui/back-forward-history.patch
 ranga/ui/download-card-size.patch
 ranga/ui/menu-style.patch
 ranga/ui/app-links-active-space.patch
+ranga/ui/space-containers.patch
+ranga/ui/drm-plays.patch

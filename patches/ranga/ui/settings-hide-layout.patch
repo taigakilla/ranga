@@ -10,19 +10,19 @@ Em chrome://settings/appearance, sem a interface nativa (fora do --ranga-native-
  #include "base/feature_list.h"
  #include "base/memory/ptr_util.h"
  #include "base/strings/strcat.h"
-@@ -367,6 +368,9 @@ SettingsUI::SettingsUI(content::WebUI* w
-           profile);
-   html_source->AddBoolean("isEeaChoiceCountry",
-                           regional_capabilties->IsInEeaCountry());
+@@ -415,6 +416,9 @@
+ #endif  // BUILDFLAG(IS_CHROMEOS)
+ 
+   html_source->AddBoolean("showPrivacyGuide", false);
 +  html_source->AddBoolean("rangaMode",
 +                          !base::CommandLine::ForCurrentProcess()->HasSwitch(
 +                              "ranga-native-chrome"));
  
- #if BUILDFLAG(IS_CHROMEOS)
-   html_source->AddBoolean(
+   html_source->AddBoolean("enableHandTrackingContentSetting",
+ #if BUILDFLAG(ENABLE_VR)
 --- a/chrome/browser/resources/settings/appearance_page/appearance_page_index.ts
 +++ b/chrome/browser/resources/settings/appearance_page/appearance_page_index.ts
-@@ -10,6 +10,7 @@ import './appearance_page.js';
+@@ -10,6 +10,7 @@
  import type {CrViewManagerElement} from 'chrome://resources/cr_elements/cr_view_manager/cr_view_manager.js';
  import {CrLitElement} from 'chrome://resources/lit/v3_0/lit.rollup.js';
  
@@ -30,7 +30,7 @@ Em chrome://settings/appearance, sem a interface nativa (fora do --ranga-native-
  import {routes} from '../route.js';
  import type {Route, SettingsRoutes} from '../router.js';
  import {RouteObserverMixinLit} from '../router.js';
-@@ -48,10 +49,15 @@ export class SettingsAppearancePageIndex
+@@ -48,10 +49,15 @@
        routes_: {
          type: Object,
        },
@@ -48,7 +48,7 @@ Em chrome://settings/appearance, sem a interface nativa (fora do --ranga-native-
      const views = this.$.viewManager.querySelectorAll(
 --- a/chrome/browser/resources/settings/appearance_page/appearance_page_index.html.ts
 +++ b/chrome/browser/resources/settings/appearance_page/appearance_page_index.html.ts
-@@ -11,8 +11,10 @@ export function getHtml(this: SettingsAp
+@@ -10,8 +10,10 @@
    return html`<!--_html_template_start_-->
  <cr-view-manager id="viewManager" class="cr-centered-card-container"
      ?show-all="${this.shouldShowAll}">
@@ -63,7 +63,7 @@ Em chrome://settings/appearance, sem a interface nativa (fora do --ranga-native-
    </settings-appearance-page>
 --- a/chrome/browser/resources/settings/appearance_page/appearance_page.ts
 +++ b/chrome/browser/resources/settings/appearance_page/appearance_page.ts
-@@ -135,6 +135,7 @@ export class SettingsAppearancePageEleme
+@@ -135,6 +135,7 @@
    static override get properties() {
      return {
        pageVisibility_: {type: Object},
@@ -71,7 +71,7 @@ Em chrome://settings/appearance, sem a interface nativa (fora do --ranga-native-
        defaultZoom_: {type: Number},
  
        defaultFontSizePref_: {type: Object},
-@@ -188,8 +189,14 @@ export class SettingsAppearancePageEleme
+@@ -189,8 +190,14 @@
    /**
     * Dictionary defining page visibility.
     */
@@ -90,7 +90,7 @@ Em chrome://settings/appearance, sem a interface nativa (fora do --ranga-native-
    // Mirrored prefs.
 --- a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
 +++ b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
-@@ -49,7 +49,7 @@ export function getHtml(this: SettingsAp
+@@ -48,7 +48,7 @@
        </div>
  </if>
      </div>
@@ -99,7 +99,7 @@ Em chrome://settings/appearance, sem a interface nativa (fora do --ranga-native-
        <cr-link-row id="customizeToolbar" label="$i18n{customizeToolbar}"
            @click="${this.onCustomizeToolbarClick_}" external>
        </cr-link-row>
-@@ -151,7 +151,7 @@ export function getHtml(this: SettingsAp
+@@ -150,7 +150,7 @@
      <settings-toggle-button class="hr" id="showSavedTabGroups"
          pref-key="bookmark_bar.show_tab_groups"
          label="$i18n{showTabGroupsInBookmarksBar}"

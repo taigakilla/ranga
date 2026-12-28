@@ -184,7 +184,11 @@ export function createTabList({ list, indicator, onActivate, onClose, onMute, on
     closeButton.innerHTML = `<span class="k-icon">${glyph("x")}</span>`;
     closeButton.onclick = (e) => { e.stopPropagation(); close(li, Number(li.dataset.id)); };
     trailing.append(closeButton);
-    li.append(leading, label, audio, trailing);
+    const temporary = document.createElement("span");
+    temporary.className = "k-icon tab__temporary";
+    temporary.title = "Aba temporária: sem login nenhum, com cookies e dados só dela";
+    temporary.textContent = glyph("hourglass");
+    li.append(leading, label, temporary, audio, trailing);
     li.onclick = (e) => {
       if (li.dataset.dragged) {
         delete li.dataset.dragged;
@@ -219,6 +223,7 @@ export function createTabList({ list, indicator, onActivate, onClose, onMute, on
     li.item = item;
     li.classList.toggle("k-list-item--active", item.active);
     li.classList.toggle("tab--asleep", item.asleep);
+    li.querySelector(".tab__temporary").hidden = !item.temporary;
     if (!li.dataset.renaming) li.querySelector(".k-list-item__label").textContent = item.title;
     const audio = li.querySelector(".tab__audio");
     audio.hidden = !item.audio;

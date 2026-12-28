@@ -2,7 +2,7 @@ Painel lateral do Ranga sem o cabeçalho do Chromium.
 
 --- a/chrome/browser/ui/views/side_panel/side_panel_coordinator.cc
 +++ b/chrome/browser/ui/views/side_panel/side_panel_coordinator.cc
-@@ -274,7 +274,9 @@
+@@ -264,7 +264,9 @@
  
    side_panel->UpdateHorizontalAlignment(entry->key().id());
  

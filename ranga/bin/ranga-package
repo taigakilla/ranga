@@ -17,7 +17,7 @@ mkdir -p "$dir/app/locales" "$dir/icons"
 
 for file in ranga ranga_crashpad_handler chrome_100_percent.pak chrome_200_percent.pak resources.pak icudtl.dat \
             v8_context_snapshot.bin libEGL.so libGLESv2.so libvk_swiftshader.so libvulkan.so.1 vk_swiftshader_icd.json \
-            libqt5_shim.so libqt6_shim.so xdg-mime xdg-settings; do
+            libqt5_shim.so libqt6_shim.so xdg-mime xdg-settings hyphen-data product_logo_256.png; do
   [ -e "$out/$file" ] && cp -a "$out/$file" "$dir/app/"
 done
 cp "$out/locales/"*.pak "$dir/app/locales/"

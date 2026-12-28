@@ -10,14 +10,14 @@ Ranga: página Sobre mostra a versão do Ranga
 +#ifndef CHROME_BROWSER_RANGA_RANGA_VERSION_H_
 +#define CHROME_BROWSER_RANGA_RANGA_VERSION_H_
 +
-+inline constexpr char kRangaVersion[] = "0.6.2";
++inline constexpr char kRangaVersion[] = "0.7.0";
 +
 +#endif  // CHROME_BROWSER_RANGA_RANGA_VERSION_H_
 --- a/chrome/browser/ui/webui/version/version_ui.cc
 +++ b/chrome/browser/ui/webui/version/version_ui.cc
 @@ -21,6 +21,7 @@
  #include "build/build_config.h"
- #include "chrome/browser/browser_process_impl.h"
+ #include "chrome/browser/browser_process.h"
  #include "chrome/browser/profiles/profile.h"
 +#include "chrome/browser/ranga/ranga_version.h"
  #include "chrome/browser/ui/webui/version/version_handler.h"

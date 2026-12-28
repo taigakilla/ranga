@@ -2,7 +2,7 @@ Ctrl+Tab / Ctrl+Shift+Tab abrem o seletor de abas recentes do Ranga (switcher.ht
 
 --- a/chrome/browser/ui/views/frame/browser_view.cc
 +++ b/chrome/browser/ui/views/frame/browser_view.cc
-@@ -2357,6 +2357,10 @@
+@@ -1899,6 +1899,10 @@
  
    OnWindowDidShow();
  
@@ -13,21 +13,21 @@ Ctrl+Tab / Ctrl+Shift+Tab abrem o seletor de abas recentes do Ranga (switcher.ht
    // The fullscreen transition clears out focus, but there are some cases (for
    // example, new window in Mac fullscreen with toolbar showing) where we need
    // restore it.
-@@ -6061,6 +6065,14 @@
-       (command_id == IDC_NEW_TAB || command_id == IDC_FOCUS_LOCATION ||
-        command_id == IDC_FOCUS_SEARCH)) {
-     ShowRangaSpotlight(this, command_id == IDC_NEW_TAB);
-+    return true;
-+  }
-+  if (RangaHidesNativeChrome(browser_) &&
+@@ -5727,6 +5731,14 @@
+     return true;
+   }
+   if (RangaHidesNativeChrome(browser_) &&
 +      (command_id == IDC_CYCLE_TO_NEXT_TAB ||
 +       command_id == IDC_CYCLE_TO_PREV_TAB)) {
 +    RangaOverlayFor(this, "switcher.html")
 +        ->Show(command_id == IDC_CYCLE_TO_NEXT_TAB ? "next" : "previous",
 +               GetLocalBounds());
-     return true;
-   }
-   if (RangaHidesNativeChrome(browser_) &&
++    return true;
++  }
++  if (RangaHidesNativeChrome(browser_) &&
+       (command_id == IDC_COPY_OR_INSPECT_SHORTCUT ||
+        command_id == IDC_DEV_TOOLS_INSPECT)) {
+     DispatchRangaCommand(this, "copy-url");
 --- a/chrome/browser/ui/views/frame/ranga_spotlight_view.h
 +++ b/chrome/browser/ui/views/frame/ranga_spotlight_view.h
 @@ -32,6 +32,7 @@
@@ -40,12 +40,10 @@ Ctrl+Tab / Ctrl+Shift+Tab abrem o seletor de abas recentes do Ranga (switcher.ht
    void CloseContents(content::WebContents* source) override;
 --- a/chrome/browser/ui/views/frame/ranga_spotlight_view.cc
 +++ b/chrome/browser/ui/views/frame/ranga_spotlight_view.cc
-@@ -42,6 +42,18 @@
-   contents->GetController().LoadURLWithParams(params);
-   SetVisible(true);
+@@ -44,6 +44,18 @@
    RequestFocus();
-+}
-+
+ }
+ 
 +void RangaSpotlightView::Preload() {
 +  content::WebContents* contents = GetWebContents();
 +  if (!contents->GetController().IsInitialNavigation()) {
@@ -56,6 +54,8 @@ Ctrl+Tab / Ctrl+Shift+Tab abrem o seletor de abas recentes do Ranga (switcher.ht
 +      GURL(std::string("chrome-extension://hncljkmljckjojdjincglklbdihcaeko/") +
 +           page_ + "#idle-0"),
 +      content::Referrer(), ui::PAGE_TRANSITION_AUTO_TOPLEVEL, std::string());
- }
- 
++}
++
  void RangaSpotlightView::Hide() {
+   if (!GetVisible()) {
+     return;

@@ -115,10 +115,21 @@ def googlesource(version):
     return cached(fetch, folder)
 
 
+def helium_owned(tree, fetch):
+    def read(path):
+        own = os.path.join(tree, path)
+        if os.path.isfile(own):
+            with open(own, encoding="utf-8", errors="replace") as f:
+                return f.read()
+        return fetch(path)
+    return read
+
+
 def main(series_path, patches_dir, version_file):
     with open(version_file) as f:
         version = f.read().strip()
-    failures = check(series_path, patches_dir, "ranga/", googlesource(version))
+    tree = os.path.join(os.path.dirname(os.path.abspath(version_file)), "chromium")
+    failures = check(series_path, patches_dir, "ranga/", helium_owned(tree, googlesource(version)))
     for name, path in failures:
         print(f"FALHOU: {name} em {path}")
     if failures:

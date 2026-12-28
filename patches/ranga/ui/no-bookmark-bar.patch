@@ -2,7 +2,7 @@ Sem a barra de favoritos nativa no modo Ranga: a pasta de favoritos da barra lat
 
 --- a/chrome/browser/ui/views/frame/browser_view.cc
 +++ b/chrome/browser/ui/views/frame/browser_view.cc
-@@ -3745,6 +3745,9 @@
+@@ -3345,6 +3345,9 @@
  }
  
  bool BrowserView::IsBookmarkBarVisible() const {

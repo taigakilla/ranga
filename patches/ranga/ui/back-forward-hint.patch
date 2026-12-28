@@ -2,22 +2,22 @@ Voltar e avançar (Alt+← / Alt+→, botões do mouse) mostram uma seta entrand
 
 --- a/chrome/browser/ui/browser_commands.cc
 +++ b/chrome/browser/ui/browser_commands.cc
-@@ -1116,6 +1116,10 @@
-             WindowOpenDisposition disposition) {
+@@ -1107,6 +1107,10 @@
+             ui::mojom::WindowOpenDisposition disposition) {
    tabs::TabInterface* tab = GetTabAndRevertIfNecessary(browser, disposition);
    CHECK(tab);
-+  if (disposition == WindowOpenDisposition::CURRENT_TAB &&
++  if (disposition == WindowOpenDisposition::kCurrentTab &&
 +      tab->GetContents()->GetController().CanGoBack()) {
 +    RangaShowNavigationHint(browser, /*back=*/true);
 +  }
    GoBack(tab->GetContents());
  }
  
-@@ -1166,6 +1170,9 @@
+@@ -1157,6 +1161,9 @@
    if (CanGoForward(browser)) {
      tabs::TabInterface* tab = GetTabAndRevertIfNecessary(browser, disposition);
      CHECK(tab);
-+    if (disposition == WindowOpenDisposition::CURRENT_TAB) {
++    if (disposition == WindowOpenDisposition::kCurrentTab) {
 +      RangaShowNavigationHint(browser, /*back=*/false);
 +    }
      tab->GetContents()->GetController().GoForward();
