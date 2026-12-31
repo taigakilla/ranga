@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.7.1 — 31/12/2026
+- **Legendas traduzidas do Teams de volta**: o Helium 0.23 desligou a API `Translator` do navegador, e o Teams ficou sem tradução das legendas. O Ranga traz a API ligada de novo no próprio navegador, sem flag no lançador e sem aviso de flag não suportada.
+
 ## 0.7.0 — 24/12/2026
 - **Chromium 159**: o Ranga passa pro Helium 0.23.4 sobre o Chromium 159.0.8154.112, com as correções de segurança do 158 e do 159. Antes estava no Helium 0.21.3 / Chromium 157.
 - **Espaços com os containers do Helium**: cada espaço com sessão própria agora é, por baixo, um container do Helium. Links e pop-ups herdam a conta do espaço, as abas voltam no espaço certo ao reabrir e os dados do espaço saem junto quando ele é apagado. As sessões antigas passam sozinhas pra pasta nova ao abrir o Ranga, sem perder login.

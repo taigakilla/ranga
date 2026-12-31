@@ -1,0 +1,18 @@
+API de tradução (Translator) ligada de novo: o Helium 0.23 tirou a API das páginas junto com as APIs web que considera mortas, e o Teams ficou sem legenda traduzida. O Ranga instala o tradutor do Chrome (ranga-translatekit), então a API volta estável como no Chromium, sem flag no lançador.
+
+--- a/third_party/blink/renderer/platform/runtime_enabled_features.json5
++++ b/third_party/blink/renderer/platform/runtime_enabled_features.json5
+@@ -7184,6 +7184,13 @@
+     },
+     {
+       name: "TranslationAPI",
++      status: {
++        "Win": "stable",
++        "Mac": "stable",
++        "Linux": "stable",
++        "ChromeOS": "stable",
++        "default": "",
++      },
+       base_feature_status: "enabled",
+       copied_from_base_feature_if: "overridden",
+     },

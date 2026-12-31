@@ -74,3 +74,4 @@ ranga/ui/menu-style.patch
 ranga/ui/app-links-active-space.patch
 ranga/ui/space-containers.patch
 ranga/ui/drm-plays.patch
+ranga/ui/translation-api.patch
